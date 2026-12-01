@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import type { ImportReport } from '@/lib/bindings';
@@ -42,6 +43,15 @@ export function ContactsSection() {
   return (
     <>
       <SectionHeading>{t('settings.contacts')}</SectionHeading>
+      <div className="border-b border-rule py-4">
+        <h3 className="text-body font-medium">{t('set.hidden_people')}</h3>
+        <p className="mt-0.5 max-w-[56ch] text-ui text-text-2">
+          {t('set.hidden_people_hint')}{' '}
+          <Link to="/hidden" className="font-medium text-blue underline underline-offset-2">
+            {t('set.hidden_people_open')}
+          </Link>
+        </p>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b border-rule py-4">
         <div className="max-w-[52ch]">
           <h3 className="text-body font-medium">Import an address book</h3>

@@ -163,6 +163,26 @@ mod tests {
     }
 
     #[test]
+    fn a_message_with_a_subject_and_no_text_is_still_built() {
+        let mut m = sample();
+        m.text = String::new();
+        m.html = Some(String::new());
+        let raw = build_raw(&m).unwrap();
+        let parsed = MessageParser::default().parse(&raw).unwrap();
+        assert_eq!(parsed.subject(), Some("Re: Réservation ☕"));
+    }
+
+    #[test]
+    fn a_message_with_no_subject_is_still_built() {
+        let mut m = sample();
+        m.subject = String::new();
+        let raw = build_raw(&m).unwrap();
+        let parsed = MessageParser::default().parse(&raw).unwrap();
+        assert_eq!(parsed.subject().unwrap_or(""), "");
+        assert!(parsed.body_text(0).unwrap().contains("Bring the good bread."));
+    }
+
+    #[test]
     fn a_message_with_no_recipients_or_threading_is_still_valid() {
         let message = OutgoingMessage {
             to: vec![],

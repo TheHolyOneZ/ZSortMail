@@ -8,6 +8,7 @@ export const en = {
   'nav.more': 'More',
   'nav.drafts': 'Drafts',
   'nav.rules': 'Rules',
+  'nav.hidden': 'Hidden',
   'nav.settings': 'Settings',
   'nav.collapse': 'Collapse',
   'nav.collapse_label': 'Collapse the sidebar',
@@ -31,6 +32,10 @@ export const en = {
   'settings.sorting': 'Sorting',
   'settings.writing': 'Writing',
   'settings.contacts': 'Contacts',
+  'set.hidden_people': 'People you hid',
+  'set.hidden_people_hint':
+    'Someone you hid, for good or for a week, is kept out of People, Mail, search and notifications, but you can still write to them: they still show up in the To field. Bring them back from Hidden.',
+  'set.hidden_people_open': 'Open Hidden',
   'settings.notifications': 'Notifications',
   'settings.appearance': 'Appearance',
   'settings.animations': 'Animations',

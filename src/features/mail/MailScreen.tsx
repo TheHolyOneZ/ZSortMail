@@ -378,18 +378,18 @@ export function MailScreen() {
                   <>
                     <IconButton
                       label="Archive"
-                      className="size-[40px]"
+                      className="size-[32px]"
                       onClick={() => void act(() => api.archiveConversation(id, true))}
                     >
-                      <Archive size={20} />
+                      <Archive size={18} />
                     </IconButton>
                     <SnoozeMenu conversationId={id} big />
                     <IconButton
                       label="Move to trash"
-                      className="size-[40px]"
+                      className="size-[32px]"
                       onClick={() => void act(() => api.trashConversation(id, true))}
                     >
-                      <Trash size={20} />
+                      <Trash size={18} />
                     </IconButton>
                   </>
                 }

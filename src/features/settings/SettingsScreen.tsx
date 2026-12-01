@@ -198,6 +198,7 @@ const TAB_NAMES: Record<SidebarTab, Key> = {
   '/routines': 'nav.routines',
   '/drafts': 'nav.drafts',
   '/rules': 'nav.rules',
+  '/hidden': 'nav.hidden',
 };
 
 function ProfilesSection() {
