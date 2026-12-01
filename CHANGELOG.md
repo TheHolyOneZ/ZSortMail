@@ -10,6 +10,7 @@ Mail list, writing, hidden people and file previews, from the fourth round of is
 - Writing: a message with a subject and no text can be sent. A message with no subject asks first (Add a subject, or Send anyway), also when it is scheduled. A message with no subject, no text and no files is still refused. (#15)
 - Hidden is now a tab in the sidebar, and Settings, Contacts has an Open Hidden link. People you hid, for good or for a week, still show up in the To field when you write a message; blocked senders do not. (#16)
 - File preview: Excel (.xlsx, a tab for each sheet), .csv, .tsv and Word (.docx, text and tables) files open in the preview, and json, xml, yaml, ini, ics and vcf files open as text. The older .xls and .doc formats, OpenDocument files and PowerPoint still have no preview. (#17)
+- macOS: there is no Intel Mac (x64) dmg in this release. GitHub would not give the Intel build a machine to run on, so it is skipped and will come back in the next release. The Apple silicon dmg, Windows and Linux builds are unchanged. Intel Mac users can keep using 0.1.3.
 - Version 0.1.4.
 
 ## 0.1.3
