@@ -58,11 +58,8 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # Switched off for 0.1.4: GitHub would not give this job a runner. Take the `if` out
-  # and add macos-intel back to the needs of the release job to build it again.
   macos-intel:
     name: macOS Intel (dmg)
-    if: false
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
