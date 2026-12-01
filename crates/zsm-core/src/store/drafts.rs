@@ -537,7 +537,8 @@ impl Store {
         if let Some(bad) = recipients.iter().find(|a| !valid_email(&a.email)) {
             return Err(Error::Invalid(format!("“{}” is not an email address", bad.email)));
         }
-        if html_to_text(&draft.body_html).trim().is_empty() && draft.attachments.is_empty() {
+        let blank_body = html_to_text(&draft.body_html).trim().is_empty();
+        if blank_body && draft.subject.trim().is_empty() && draft.attachments.is_empty() {
             return Err(Error::Invalid("Write something first".into()));
         }
         Ok(draft)
@@ -789,10 +790,10 @@ impl Store {
         let mut stmt = self.conn().prepare(&format!(
             "SELECT p.id, p.display_name, a.address, p.ink
              FROM person_addresses a JOIN people p ON p.id = a.person_id
-             WHERE p.status = 'known' AND p.kind = 'person' AND p.hidden_at IS NULL{}
+             WHERE p.status = 'known' AND p.kind = 'person'{}
                AND (zfold(p.display_name) LIKE ?1 OR zfold(a.address) LIKE ?1)
              ORDER BY (zfold(p.display_name) LIKE ?2 OR zfold(a.address) LIKE ?2) DESC,
-                      p.pinned DESC, a.is_primary DESC, p.last_message_at DESC
+                      (p.hidden_at IS NULL) DESC, p.pinned DESC, a.is_primary DESC, p.last_message_at DESC
              LIMIT ?3",
             self.in_account("p")
         ))?;
@@ -1023,14 +1024,28 @@ mod tests {
     }
 
     #[test]
+    fn a_message_may_have_a_subject_and_no_text_or_text_and_no_subject() {
+        let mut store = demo();
+        let subject_only = start(&mut store, &["a@b.example"], "Dinner at 8?", "<p>  </p>");
+        let sent = store.send_draft(subject_only, NOW, 10_000).unwrap();
+        let person = store.list_people(PeopleFilter::All, "a@b.example").unwrap().remove(0);
+        let convo = store.list_conversations(person.id).unwrap().remove(0);
+        assert_eq!(convo.subject, "Dinner at 8?");
+        assert_eq!(sent.person_id, Some(person.id));
+
+        let text_only = start(&mut store, &["c@d.example"], "", "<p>No subject line</p>");
+        assert!(store.send_draft(text_only, NOW, 10_000).is_ok());
+    }
+
+    #[test]
     fn sending_checks_the_draft_and_stores_the_message_in_a_conversation_of_its_own() {
         let mut store = demo();
         let empty = start(&mut store, &[], "Hi", "<p>Hello</p>");
         assert_eq!(store.send_draft(empty, NOW, 10_000).unwrap_err().to_string(), "Add someone to send this to");
         let bad = start(&mut store, &["not an address"], "Hi", "<p>Hello</p>");
         assert!(store.send_draft(bad, NOW, 10_000).unwrap_err().to_string().contains("is not an email address"));
-        let blank = start(&mut store, &["a@b.example"], "Hi", "<p>  </p>");
-        assert_eq!(store.send_draft(blank, NOW, 10_000).unwrap_err().to_string(), "Write something first");
+        let nothing = start(&mut store, &["a@b.example"], "  ", "<p>  </p>");
+        assert_eq!(store.send_draft(nothing, NOW, 10_000).unwrap_err().to_string(), "Write something first");
 
         let ok = start(
             &mut store,
@@ -1298,6 +1313,15 @@ mod tests {
             !store.suggest_recipients("", 50).unwrap().iter().any(|s| s.email.contains("noreply")),
             "services are not offered"
         );
+    }
+
+    #[test]
+    fn a_person_you_hid_is_still_offered_when_you_write_to_them() {
+        let mut store = demo();
+        let maya = store.suggest_recipients("maya", 8).unwrap().remove(0);
+        store.set_person_hidden(maya.person_id, true, Some(NOW + 7 * 86_400_000), NOW).unwrap();
+        let found = store.suggest_recipients("maya", 8).unwrap();
+        assert!(found.iter().any(|s| s.person_id == maya.person_id), "hiding is for lists, not for writing");
     }
 
     #[test]

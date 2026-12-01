@@ -7,8 +7,10 @@ import { toast, toastError } from '@/lib/toasts';
 import { IconButton } from '@/ui/controls';
 import { Dialog } from '@/ui/Dialog';
 import { canPreview, fileKind, kindIcon } from './fileKind';
+import { officeKind } from './office';
 
 const PdfView = lazy(() => import('./PdfView'));
+const OfficeView = lazy(() => import('./OfficeView'));
 
 export interface PreviewItem {
   id: number;
@@ -183,6 +185,14 @@ function Preview({ item }: { item: PreviewItem }) {
     return (
       <Suspense fallback={<p className="text-ui text-text-2">Opening the PDF</p>}>
         <PdfView src={src} name={item.name} />
+      </Suspense>
+    );
+  }
+  const office = officeKind(item.name);
+  if (office) {
+    return (
+      <Suspense fallback={<p className="text-ui text-text-2">Opening the file</p>}>
+        <OfficeView src={src} name={item.name} kind={office} size={item.size} />
       </Suspense>
     );
   }

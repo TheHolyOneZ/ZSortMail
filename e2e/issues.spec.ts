@@ -83,6 +83,7 @@ test('a category can be written to: from its page, and by typing its name in the
   await clearDrafts(page);
 
   await page.goto(url('/people'));
+  await expect(page.getByRole('listbox', { name: 'People' })).toBeVisible();
   await page.keyboard.press('c');
   const fresh = page.getByRole('region', { name: 'New message' });
   await expect(fresh).toBeVisible();
@@ -179,5 +180,156 @@ test('a message sent with a blind copy shows the Bcc in its details', async ({ p
   await page.screenshot({ path: 'test-results/screens/bcc-details.png' });
   const back = await ipc<{ id: number }>(page, 'unsend', { messageId: ticket.message_id });
   await ipc(page, 'delete_draft', { id: back.id });
+  expect(errors).toEqual([]);
+});
+
+test('the row buttons do not stay after a row is ticked and the mouse leaves, and they leave the time visible', async ({
+  page,
+}) => {
+  const errors = watchForErrors(page);
+  await page.goto(url('/river'));
+  const rows = page.getByRole('list', { name: 'Conversations' }).getByRole('listitem');
+  const row = rows.nth(1);
+  const bar = row.getByRole('button', { name: 'Archive' }).locator('xpath=..');
+  await row.hover();
+  await expect(bar).toHaveCSS('opacity', '1');
+
+  const time = await row.locator('.tabular').first().boundingBox();
+  const shown = await bar.boundingBox();
+  expect(time && shown && shown.y >= time.y + time.height - 1).toBe(true);
+  await page.screenshot({ path: 'test-results/screens/row-actions-below-time.png' });
+
+  await row.getByRole('checkbox').click();
+  await page.mouse.move(2, 2);
+  await expect(bar).toHaveCSS('opacity', '0');
+
+  await page.keyboard.press('Tab');
+  await row.getByRole('checkbox').focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(bar).toHaveCSS('opacity', '1');
+  expect(errors).toEqual([]);
+});
+
+test('unread conversations carry a mark on the row and a heavier subject', async ({ page }) => {
+  const errors = watchForErrors(page);
+  await page.goto(url('/river'));
+  const rows = page.getByRole('list', { name: 'Conversations' }).getByRole('listitem');
+  await expect(rows.first()).toBeVisible();
+  const marks = await rows.evaluateAll((els) =>
+    els.map((el) => getComputedStyle(el, '::before').content !== 'none'),
+  );
+  expect(marks.some(Boolean)).toBe(true);
+  expect(marks.every(Boolean)).toBe(false);
+  await page.screenshot({ path: 'test-results/screens/unread-marks.png' });
+  expect(errors).toEqual([]);
+});
+
+test('a message may have a subject and no text; with no subject it asks first', async ({
+  page,
+}) => {
+  const errors = watchForErrors(page);
+  await clearDrafts(page);
+  await page.goto(url('/people'));
+  await expect(page.getByRole('listbox', { name: 'People' })).toBeVisible();
+  await page.keyboard.press('c');
+  const composer = page.getByRole('region', { name: 'New message' });
+  await expect(composer).toBeVisible();
+  await page.keyboard.type('okafor');
+  await expect(composer.getByRole('option', { name: /Maya Okafor/ })).toBeVisible();
+  await page.keyboard.press('Enter');
+
+  await composer.getByRole('button', { name: 'Send', exact: true }).click();
+  const ask = page.getByRole('dialog', { name: 'Send anyway?' });
+  await expect(ask).toBeVisible();
+  await expect(ask.getByText('It has no text either.')).toBeVisible();
+  await ask.getByRole('button', { name: 'Send anyway' }).click();
+  await expect(composer.getByRole('alert')).toHaveText('Write something first');
+
+  await composer.getByLabel('Subject').fill('Dinner at 8?');
+  await composer.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(composer).toBeHidden();
+  await expect(page.getByRole('status').filter({ hasText: /^Sent\./ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Dinner at 8?' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a message with text and no subject goes after one question', async ({ page }) => {
+  const errors = watchForErrors(page);
+  await clearDrafts(page);
+  await page.goto(url('/people'));
+  await expect(page.getByRole('listbox', { name: 'People' })).toBeVisible();
+  await page.keyboard.press('c');
+  const composer = page.getByRole('region', { name: 'New message' });
+  await expect(composer).toBeVisible();
+  await page.keyboard.type('okafor');
+  await expect(composer.getByRole('option', { name: /Maya Okafor/ })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await composer.getByRole('textbox', { name: 'Message' }).click();
+  await page.keyboard.type('Just the text.');
+  await composer.getByRole('button', { name: 'Send', exact: true }).click();
+  const ask = page.getByRole('dialog', { name: 'Send anyway?' });
+  await ask.getByRole('button', { name: 'Add a subject' }).click();
+  await expect(composer).toBeVisible();
+  await composer.getByRole('button', { name: 'Send', exact: true }).click();
+  await ask.getByRole('button', { name: 'Send anyway' }).click();
+  await expect(composer).toBeHidden();
+  await expect(page.getByRole('status').filter({ hasText: /^Sent\./ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a person you hid is still offered in To, and Hidden is in the sidebar and in Contacts', async ({
+  page,
+}) => {
+  const errors = watchForErrors(page);
+  const found = await ipc<{ id: number }[]>(page, 'list_people', {
+    filter: 'all',
+    query: 'Whitaker',
+  });
+  const person = found[0]?.id as number;
+  await ipc(page, 'hide_person', { id: person, hidden: true, until: null });
+  try {
+    await page.goto(url('/people'));
+    await expect(page.getByRole('listbox', { name: 'People' })).toBeVisible();
+    await expect(page.getByRole('option', { name: /Whitaker/ })).toHaveCount(0);
+    await page.keyboard.press('c');
+    const composer = page.getByRole('region', { name: 'New message' });
+    await expect(composer).toBeVisible();
+    await page.keyboard.type('whitaker');
+    await expect(composer.getByRole('option', { name: /Whitaker/ })).toBeVisible();
+
+    await page.goto(url('/people'));
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Hidden' })
+      .click();
+    await expect(page.getByRole('heading', { name: 'Hidden', level: 1 })).toBeVisible();
+    await expect(page.getByText(/Whitaker/).first()).toBeVisible();
+
+    await page.goto(url('/settings'));
+    await expect(page.getByRole('link', { name: 'Open Hidden' })).toBeVisible();
+  } finally {
+    await ipc(page, 'hide_person', { id: person, hidden: false, until: null });
+    await clearDrafts(page);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('labels you hide leave the Mail sidebar, and Gmail’s own labels never show', async ({
+  page,
+}) => {
+  const errors = watchForErrors(page);
+  await page.goto(url('/river'));
+  const nav = page.getByRole('navigation', { name: 'Mailboxes' });
+  await expect(nav.getByText('YELLOW_STAR')).toHaveCount(0);
+  await expect(nav.getByText('[Gmail]/Others')).toHaveCount(0);
+  const labels = nav.getByRole('button', { name: 'Hide this label from the sidebar' });
+  if ((await labels.count()) > 0) {
+    const before = await labels.count();
+    await labels.first().click({ force: true });
+    await expect(labels).toHaveCount(before - 1);
+    await page.goto(url('/settings'));
+    await expect(page.getByRole('list', { name: 'Labels in Mail' })).toBeVisible();
+  }
   expect(errors).toEqual([]);
 });

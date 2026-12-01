@@ -7,6 +7,7 @@ export const SIDEBAR_TABS = [
   '/routines',
   '/drafts',
   '/rules',
+  '/hidden',
 ] as const;
 
 export type SidebarTab = (typeof SIDEBAR_TABS)[number];

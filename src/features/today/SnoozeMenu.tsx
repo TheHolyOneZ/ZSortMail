@@ -41,8 +41,8 @@ export function SnoozeMenu({
       <Menu
         className={className}
         label="Snooze"
-        trigger={<Clock size={big ? 20 : 18} />}
-        triggerClassName={big ? 'size-[40px]' : undefined}
+        trigger={<Clock size={18} />}
+        triggerClassName={big ? 'size-[32px]' : undefined}
         items={[
           ...choices.map((c) => ({
             label: c.label,

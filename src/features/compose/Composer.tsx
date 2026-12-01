@@ -64,6 +64,15 @@ function localInputValue(ms: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+function isBlankHtml(html: string): boolean {
+  return (
+    html
+      .replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .trim() === ''
+  );
+}
+
 export function Composer() {
   const draftId = useComposer((s) => s.draftId);
   if (draftId === null) return null;
@@ -120,6 +129,7 @@ function Form({ draft }: { draft: Draft }) {
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [noSubject, setNoSubject] = useState<(() => void) | null>(null);
   const [picking, setPicking] = useState(false);
   const [pickedTime, setPickedTime] = useState(() => localInputValue(now() + 86_400_000));
   const picker = useRef<HTMLInputElement>(null);
@@ -216,6 +226,13 @@ function Form({ draft }: { draft: Draft }) {
       gone.current = false;
       toastError(e);
     }
+  }
+
+  /** Like most mail apps: a message without a subject asks once before it goes. */
+  function unlessNoSubject(go: () => void) {
+    if (busy) return;
+    if (subject.trim()) go();
+    else setNoSubject(() => go);
   }
 
   async function send() {
@@ -319,7 +336,7 @@ function Form({ draft }: { draft: Draft }) {
       onKeyDown={(e) => {
         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
           e.preventDefault();
-          void send();
+          unlessNoSubject(() => void send());
         }
       }}
       onDragOver={(e) => {
@@ -473,7 +490,11 @@ function Form({ draft }: { draft: Draft }) {
         )}
 
         <footer className="flex items-center gap-1 border-t border-paper-rule px-3 py-2">
-          <Button variant="paperPrimary" disabled={busy} onClick={() => void send()}>
+          <Button
+            variant="paperPrimary"
+            disabled={busy}
+            onClick={() => unlessNoSubject(() => void send())}
+          >
             Send
           </Button>
           <Menu
@@ -486,7 +507,7 @@ function Form({ draft }: { draft: Draft }) {
               ...choices.map((c) => ({
                 label: c.label,
                 hint: when(c.at),
-                onSelect: () => void schedule(c.at),
+                onSelect: () => unlessNoSubject(() => void schedule(c.at)),
               })),
               { label: 'Pick a time', separated: true, onSelect: () => setPicking(true) },
             ]}
@@ -579,6 +600,35 @@ function Form({ draft }: { draft: Draft }) {
         </Modal>
       </Dialog>
 
+      <Dialog open={noSubject !== null} onClose={() => setNoSubject(null)} label="Send anyway?">
+        <Modal
+          title="Send without a subject?"
+          description="This message has no subject. The person you send it to will see it without one."
+          onClose={() => setNoSubject(null)}
+          footer={
+            <>
+              <Button onClick={() => setNoSubject(null)}>Add a subject</Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  const go = noSubject;
+                  setNoSubject(null);
+                  go?.();
+                }}
+              >
+                Send anyway
+              </Button>
+            </>
+          }
+        >
+          <p className="text-ui text-text-2">
+            {isBlankHtml(bodyHtml) && files.length === 0
+              ? 'It has no text either.'
+              : 'You can still add one now.'}
+          </p>
+        </Modal>
+      </Dialog>
+
       <Dialog open={picking} onClose={() => setPicking(false)} label="Send at">
         <Modal
           title="Send at"
@@ -589,7 +639,7 @@ function Form({ draft }: { draft: Draft }) {
             const at = new Date(pickedTime).getTime();
             if (Number.isFinite(at) && at > now()) {
               setPicking(false);
-              void schedule(at);
+              unlessNoSubject(() => void schedule(at));
             }
           }}
           footer={

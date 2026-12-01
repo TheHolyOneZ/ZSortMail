@@ -10,6 +10,7 @@ export const de: Catalog = {
   'nav.more': 'Mehr',
   'nav.drafts': 'Entwürfe',
   'nav.rules': 'Regeln',
+  'nav.hidden': 'Ausgeblendet',
   'nav.settings': 'Einstellungen',
   'nav.collapse': 'Einklappen',
   'nav.collapse_label': 'Seitenleiste einklappen',
@@ -33,6 +34,10 @@ export const de: Catalog = {
   'settings.sorting': 'Sortieren',
   'settings.writing': 'Schreiben',
   'settings.contacts': 'Kontakte',
+  'set.hidden_people': 'Ausgeblendete Personen',
+  'set.hidden_people_hint':
+    'Wer ausgeblendet ist, bleibt aus Personen, Mail, Suche und Benachrichtigungen heraus, ob dauerhaft oder für eine Woche. Du kannst ihm aber weiter schreiben: er erscheint weiterhin im Feld An. Hol die Person unter Ausgeblendet zurück.',
+  'set.hidden_people_open': 'Ausgeblendet öffnen',
   'settings.notifications': 'Benachrichtigungen',
   'settings.appearance': 'Darstellung',
   'settings.animations': 'Animationen',

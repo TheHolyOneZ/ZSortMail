@@ -28,7 +28,11 @@ export function fileKind(mime: string, name: string): FileKind {
   if (mime === 'application/pdf' || ext === 'pdf') return 'pdf';
   if (mime.startsWith('audio/')) return 'audio';
   if (mime.startsWith('video/')) return 'video';
-  if (mime === 'text/plain' || ext === 'txt' || ext === 'md' || ext === 'log') return 'text';
+  if (
+    mime === 'text/plain' ||
+    ['txt', 'md', 'log', 'json', 'xml', 'yml', 'yaml', 'ini', 'conf', 'ics', 'vcf'].includes(ext)
+  )
+    return 'text';
   if (['doc', 'docx', 'odt', 'rtf', 'pages'].includes(ext) || mime.includes('wordprocessing'))
     return 'doc';
   if (['xls', 'xlsx', 'ods', 'csv', 'numbers'].includes(ext) || mime.includes('spreadsheet'))

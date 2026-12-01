@@ -1,4 +1,5 @@
 import {
+  EyeSlash,
   Funnel,
   GearSix,
   HourglassMedium,
@@ -36,6 +37,7 @@ type RailPath =
   | '/routines'
   | '/drafts'
   | '/rules'
+  | '/hidden'
   | '/settings';
 
 interface RailItem {
@@ -53,6 +55,7 @@ const ITEMS: Record<SidebarTab, RailItem> = {
   '/routines': { to: '/routines', label: 'nav.routines', icon: Repeat },
   '/drafts': { to: '/drafts', label: 'nav.drafts', icon: NotePencil },
   '/rules': { to: '/rules', label: 'nav.rules', icon: Funnel },
+  '/hidden': { to: '/hidden', label: 'nav.hidden', icon: EyeSlash },
 };
 
 const SETTINGS: RailItem = { to: '/settings', label: 'nav.settings', icon: GearSix };
