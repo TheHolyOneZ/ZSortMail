@@ -131,7 +131,7 @@ Hide, show and reorder the sidebar tabs, hide labels you do not use, and pin cat
 
 ## Install
 
-Installers for each system are on the [website](https://zsync.eu/zsortmail/) and on the Releases page when a version is tagged: an AppImage, deb and rpm for Linux, an installer for Windows (it installs for the current user, no administrator needed), and a dmg for macOS.
+Installers for each system are on the [website](https://zsync.eu/zsortmail/) and on the Releases page when a version is tagged: an AppImage, deb and rpm for Linux, an installer for Windows (it installs for the current user, no administrator needed), and a dmg for macOS (Apple silicon; there is no Intel Mac build in 0.1.4).
 
 These builds are not signed yet, so each system will complain the first time:
 
