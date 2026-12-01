@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.4
+
+Mail list, writing, hidden people and file previews, from the fourth round of issues.
+
+- Mail list: the Archive, snooze and trash buttons no longer stay on a row after you tick it and move the mouse away. They show on hover, on keyboard focus and while the snooze menu is open. (#12)
+- Mail list: the buttons sit below the time instead of covering it, and are a little smaller. (#13)
+- Unread conversations stand out: a blue mark down the left edge of the row and a bold subject and time, as well as the bold name. (#14)
+- Writing: a message with a subject and no text can be sent. A message with no subject asks first (Add a subject, or Send anyway), also when it is scheduled. A message with no subject, no text and no files is still refused. (#15)
+- Hidden is now a tab in the sidebar, and Settings, Contacts has an Open Hidden link. People you hid, for good or for a week, still show up in the To field when you write a message; blocked senders do not. (#16)
+- File preview: Excel (.xlsx, a tab for each sheet), .csv, .tsv and Word (.docx, text and tables) files open in the preview, and json, xml, yaml, ini, ics and vcf files open as text. The older .xls and .doc formats, OpenDocument files and PowerPoint still have no preview. (#17)
+- Version 0.1.4.
+
 ## 0.1.3
 
 Labels and Settings, from the third round of issues.
