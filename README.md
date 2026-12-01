@@ -93,7 +93,7 @@ It is pre-release software. It has been used every day on Linux, against real Gm
 - The conversation is a strand. Quoted history is folded away, old read messages collapse to a line, and long threads stay quick.
 - Read it as a clean letter or as the original HTML. HTML is cleaned when it arrives and shown in a sandbox that cannot reach the network or the app.
 - Remote images are blocked until you allow them, tracking pixels are removed and counted, and a link whose text says one thing and goes somewhere else asks first.
-- Every file a person has ever sent, in one place, with previews for images and PDFs. A timeline tab interleaves all the messages.
+- Every file a person has ever sent, in one place, with previews for images, PDFs, Excel (.xlsx), CSV and Word (.docx) files, and plain text. A timeline tab interleaves all the messages.
 - Tags, snooze, and a Mail screen with mailboxes, labels, select-all and shift-click ranges. Labels you do not use can be hidden from the sidebar with the eye on hover or in Settings; Gmail's own labels, like the star colours, are left out.
 
 **Writing**
@@ -106,7 +106,7 @@ It is pre-release software. It has been used every day on Linux, against real Gm
 
 **Sorting out the pile**
 
-- Hide a message, a person or a whole domain, optionally for a while. Hiding is local.
+- Hide a message, a person or a whole domain, optionally for a while. Hiding is local, the Hidden tab brings things back, and a hidden person can still be written to.
 - Block moves a sender's mail to Spam. Mute stops notifications from one person.
 - Rules and saved searches share one search language, with a preview and undo.
 - Newsletters, receipts and automated mail are told apart from people, and a one-click unsubscribe is checked before it is used.
