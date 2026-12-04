@@ -1,6 +1,17 @@
-import { CaretDown, CaretUp } from '@phosphor-icons/react';
-import { Link, useNavigate } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import {
+  Bell,
+  CaretDown,
+  CaretUp,
+  EnvelopeSimple,
+  Funnel,
+  Info,
+  Keyboard as KeyboardIcon,
+  Palette,
+  UserCircle,
+  UsersThree,
+} from '@phosphor-icons/react';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { type ComponentType, useEffect, useState } from 'react';
 import { accountLabel } from '@/lib/accounts';
 import { api } from '@/lib/api';
 import type { AccountInfo, SyncStatus } from '@/lib/bindings';
@@ -30,12 +41,14 @@ import { SectionHeading } from '@/ui/SectionHeading';
 import { Select } from '@/ui/Select';
 import { Toggle } from '@/ui/Toggle';
 import { LinkGmail } from '../onboarding/LinkGmail';
+import { AboutSection } from './AboutSection';
 import { AnimationsSection } from './AnimationsSection';
 import { ContactsSection } from './ContactsSection';
 import { KeyboardSection } from './KeyboardSection';
 import { NotificationsSection } from './NotificationsSection';
 import { SortingSection } from './SortingSection';
 import { ThemePicker } from './ThemePicker';
+import { ThemeScheduleRow } from './ThemeScheduleRow';
 import { WritingSection } from './WritingSection';
 
 function Row({
@@ -174,7 +187,7 @@ function AccountsSection() {
   void qk;
   return (
     <>
-      <SectionHeading first>{t('settings.accounts')}</SectionHeading>
+      <SectionHeading>{t('settings.accounts')}</SectionHeading>
       {accounts.length === 0 && <p className="mt-2 text-ui text-text-2">{t('set.no_mailbox')}</p>}
       {accounts.map((a) => (
         <AccountRow key={a.id} account={a} status={statuses.find((s) => s.account_id === a.id)} />
@@ -363,7 +376,49 @@ function SidebarSection() {
   );
 }
 
-export function SettingsScreen() {
+export const SETTINGS_PAGES = [
+  'accounts',
+  'appearance',
+  'mail',
+  'sorting',
+  'people',
+  'notifications',
+  'keyboard',
+  'about',
+] as const;
+
+export type SettingsPage = (typeof SETTINGS_PAGES)[number];
+
+export function settingsPage(value: unknown): SettingsPage {
+  return SETTINGS_PAGES.includes(value as SettingsPage) ? (value as SettingsPage) : 'accounts';
+}
+
+const PAGE_NAMES: Record<SettingsPage, Key> = {
+  accounts: 'settings.accounts',
+  appearance: 'settings.appearance',
+  mail: 'nav.mail',
+  sorting: 'settings.sorting',
+  people: 'settings.people',
+  notifications: 'settings.notifications',
+  keyboard: 'settings.keyboard',
+  about: 'settings.about',
+};
+
+const PAGE_ICONS: Record<
+  SettingsPage,
+  ComponentType<{ size?: number; weight?: 'regular' | 'fill' }>
+> = {
+  accounts: UserCircle,
+  appearance: Palette,
+  mail: EnvelopeSimple,
+  sorting: Funnel,
+  people: UsersThree,
+  notifications: Bell,
+  keyboard: KeyboardIcon,
+  about: Info,
+};
+
+function AppearancePage() {
   const t = useT();
   const {
     theme,
@@ -372,10 +427,6 @@ export function SettingsScreen() {
     setTheme,
     setDensity,
     setMotion,
-    tidyLetters,
-    setTidyLetters,
-    categoriesFirst,
-    setCategoriesFirst,
     startPage,
     setStartPage,
     rowActions,
@@ -383,126 +434,214 @@ export function SettingsScreen() {
     language,
     setLanguage,
   } = useUi();
+  const scheduled = useUi((s) => s.themeSchedule.on);
   const { tier } = useMotionGovernor();
+  return (
+    <>
+      <SectionHeading>{t('settings.appearance')}</SectionHeading>
 
+      <Row title={t('settings.language')} hint={t('settings.language_hint')}>
+        <Select<LocalePreference>
+          label={t('settings.language')}
+          className="w-44"
+          align="end"
+          value={language}
+          onChange={setLanguage}
+          options={[
+            { value: 'en', label: 'English' },
+            { value: 'de', label: 'Deutsch' },
+            { value: 'system', label: 'Same as the computer', hint: 'English or Deutsch' },
+          ]}
+        />
+      </Row>
+
+      <div className="border-b border-rule py-4">
+        <h3 className="text-body font-medium">
+          {scheduled ? t('set.day_theme') : t('settings.theme')}
+        </h3>
+        <p className="mt-0.5 text-ui text-text-2">
+          Follow the computer, or pick one. Mail itself stays on paper.
+        </p>
+        <ThemePicker value={theme} onChange={setTheme} />
+      </div>
+
+      <ThemeScheduleRow />
+
+      <Row title={t('set.density')} hint={t('set.density_hint')}>
+        <Segmented<Density>
+          label={t('set.density')}
+          value={density}
+          onChange={setDensity}
+          options={[
+            { value: 'comfortable', label: t('set.comfortable') },
+            { value: 'compact', label: t('set.compact') },
+          ]}
+        />
+      </Row>
+
+      <Row title={t('set.start_page')} hint={t('set.start_page_hint')}>
+        <Segmented<StartPage>
+          label={t('set.start_page')}
+          value={startPage}
+          onChange={setStartPage}
+          options={[
+            { value: 'people', label: t('nav.people') },
+            { value: 'mail', label: t('nav.mail') },
+            { value: 'today', label: t('nav.today') },
+          ]}
+        />
+      </Row>
+
+      <Row title={t('set.row_actions')} hint={t('set.row_actions_hint')}>
+        <Segmented<RowActions>
+          label={t('set.row_actions')}
+          value={rowActions}
+          onChange={setRowActions}
+          options={[
+            { value: 'hover', label: t('set.on_hover') },
+            { value: 'always', label: t('set.always') },
+          ]}
+        />
+      </Row>
+
+      <Row
+        title={t('set.motion')}
+        hint={`Auto lowers animation on slow machines and when the system asks for less motion. Playing now: ${tier}.`}
+      >
+        <Segmented<MotionPreference>
+          label={t('set.motion')}
+          value={motion}
+          onChange={setMotion}
+          options={[
+            { value: 'auto', label: t('set.auto') },
+            { value: 'full', label: t('set.full') },
+            { value: 'lite', label: t('set.lite') },
+            { value: 'off', label: t('set.off') },
+          ]}
+        />
+      </Row>
+
+      <AnimationsSection />
+      <SidebarSection />
+
+      <p className="mt-8 text-ui text-text-2">
+        Colours, type and motion are documented on the{' '}
+        <Link to="/__design" className="text-blue underline underline-offset-2">
+          design specimen
+        </Link>
+        .
+      </p>
+    </>
+  );
+}
+
+function MailPage() {
+  const t = useT();
+  const { tidyLetters, setTidyLetters } = useUi();
+  return (
+    <>
+      <WritingSection />
+
+      <SectionHeading>{t('settings.reading')}</SectionHeading>
+      <Row title={t('set.tidy')} hint={t('set.tidy_hint')}>
+        <Toggle label={t('set.tidy')} checked={tidyLetters} onChange={setTidyLetters} />
+      </Row>
+
+      <SectionHeading>{t('set.tags')}</SectionHeading>
+      <TagMirrorRow />
+    </>
+  );
+}
+
+function PeoplePage() {
+  const t = useT();
+  const { categoriesFirst, setCategoriesFirst } = useUi();
+  return (
+    <>
+      <SectionHeading>{t('settings.people')}</SectionHeading>
+      <Row title={t('set.start_categories')} hint={t('set.start_categories_hint')}>
+        <Toggle
+          label={t('set.start_categories')}
+          checked={categoriesFirst}
+          onChange={setCategoriesFirst}
+        />
+      </Row>
+      <ContactsSection />
+    </>
+  );
+}
+
+function PageBody({ page }: { page: SettingsPage }) {
+  switch (page) {
+    case 'accounts':
+      return (
+        <>
+          <AccountsSection />
+          <ProfilesSection />
+        </>
+      );
+    case 'appearance':
+      return <AppearancePage />;
+    case 'mail':
+      return <MailPage />;
+    case 'sorting':
+      return <SortingSection />;
+    case 'people':
+      return <PeoplePage />;
+    case 'notifications':
+      return <NotificationsSection />;
+    case 'keyboard':
+      return <KeyboardSection />;
+    case 'about':
+      return <AboutSection />;
+  }
+}
+
+export function SettingsScreen() {
+  const t = useT();
+  const params = useParams({ strict: false }) as { page?: unknown };
+  const page = settingsPage(params.page);
   return (
     <section className="scroll-y h-full bg-pane px-10 py-8" aria-label="Settings">
-      <div className="mx-auto max-w-[760px]">
+      <div className="mx-auto max-w-[1000px]">
         <h1 className="text-title font-semibold tracking-[-0.01em]">{t('settings.title')}</h1>
-        <AccountsSection />
-        <SortingSection />
-        <WritingSection />
-        <ContactsSection />
-        <NotificationsSection />
-        <SectionHeading>{t('settings.appearance')}</SectionHeading>
-
-        <Row title={t('settings.language')} hint={t('settings.language_hint')}>
-          <Select<LocalePreference>
-            label={t('settings.language')}
-            className="w-44"
-            align="end"
-            value={language}
-            onChange={setLanguage}
-            options={[
-              { value: 'en', label: 'English' },
-              { value: 'de', label: 'Deutsch' },
-              { value: 'system', label: 'Same as the computer', hint: 'English or Deutsch' },
-            ]}
-          />
-        </Row>
-
-        <div className="border-b border-rule py-4">
-          <h3 className="text-body font-medium">{t('settings.theme')}</h3>
-          <p className="mt-0.5 text-ui text-text-2">
-            Follow the computer, or pick one. Mail itself stays on paper.
-          </p>
-          <ThemePicker value={theme} onChange={setTheme} />
+        <div className="mt-4 flex flex-col gap-6 md:flex-row md:gap-10">
+          <nav
+            aria-label={t('settings.sections')}
+            className="shrink-0 md:sticky md:top-0 md:w-[200px] md:self-start"
+          >
+            <ul className="flex flex-wrap gap-1 md:flex-col">
+              {SETTINGS_PAGES.map((id) => {
+                const Icon = PAGE_ICONS[id];
+                const on = id === page;
+                return (
+                  <li key={id}>
+                    <Link
+                      to="/settings/$page"
+                      params={{ page: id }}
+                      aria-current={on ? 'page' : undefined}
+                      className={cn(
+                        'flex h-10 items-center gap-3 rounded-control px-3 text-ui font-medium transition-colors',
+                        on
+                          ? 'bg-blue-wash text-text'
+                          : 'text-text-2 hover:bg-hover hover:text-text',
+                      )}
+                    >
+                      <Icon size={18} weight={on ? 'fill' : 'regular'} />
+                      {t(PAGE_NAMES[id])}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <div
+            key={page}
+            className="min-w-0 max-w-[760px] flex-1 pb-10 [&>h2:first-of-type]:mt-0 [&>h2:first-of-type]:border-t-0 [&>h2:first-of-type]:pt-0"
+          >
+            <PageBody page={page} />
+          </div>
         </div>
-
-        <Row title={t('set.density')} hint={t('set.density_hint')}>
-          <Segmented<Density>
-            label={t('set.density')}
-            value={density}
-            onChange={setDensity}
-            options={[
-              { value: 'comfortable', label: t('set.comfortable') },
-              { value: 'compact', label: t('set.compact') },
-            ]}
-          />
-        </Row>
-
-        <Row title={t('set.start_page')} hint={t('set.start_page_hint')}>
-          <Segmented<StartPage>
-            label={t('set.start_page')}
-            value={startPage}
-            onChange={setStartPage}
-            options={[
-              { value: 'people', label: t('nav.people') },
-              { value: 'mail', label: t('nav.mail') },
-              { value: 'today', label: t('nav.today') },
-            ]}
-          />
-        </Row>
-
-        <Row title={t('set.row_actions')} hint={t('set.row_actions_hint')}>
-          <Segmented<RowActions>
-            label={t('set.row_actions')}
-            value={rowActions}
-            onChange={setRowActions}
-            options={[
-              { value: 'hover', label: t('set.on_hover') },
-              { value: 'always', label: t('set.always') },
-            ]}
-          />
-        </Row>
-
-        <Row
-          title={t('set.motion')}
-          hint={`Auto lowers animation on slow machines and when the system asks for less motion. Playing now: ${tier}.`}
-        >
-          <Segmented<MotionPreference>
-            label={t('set.motion')}
-            value={motion}
-            onChange={setMotion}
-            options={[
-              { value: 'auto', label: t('set.auto') },
-              { value: 'full', label: t('set.full') },
-              { value: 'lite', label: t('set.lite') },
-              { value: 'off', label: t('set.off') },
-            ]}
-          />
-        </Row>
-
-        <AnimationsSection />
-        <KeyboardSection />
-
-        <ProfilesSection />
-        <SidebarSection />
-
-        <SectionHeading>{t('settings.people')}</SectionHeading>
-        <Row title={t('set.start_categories')} hint={t('set.start_categories_hint')}>
-          <Toggle
-            label={t('set.start_categories')}
-            checked={categoriesFirst}
-            onChange={setCategoriesFirst}
-          />
-        </Row>
-
-        <SectionHeading>{t('set.tags')}</SectionHeading>
-        <TagMirrorRow />
-
-        <SectionHeading>{t('settings.reading')}</SectionHeading>
-        <Row title={t('set.tidy')} hint={t('set.tidy_hint')}>
-          <Toggle label={t('set.tidy')} checked={tidyLetters} onChange={setTidyLetters} />
-        </Row>
-
-        <p className="mt-8 text-ui text-text-2">
-          Colours, type and motion are documented on the{' '}
-          <Link to="/__design" className="text-blue underline underline-offset-2">
-            design specimen
-          </Link>
-          .
-        </p>
       </div>
     </section>
   );

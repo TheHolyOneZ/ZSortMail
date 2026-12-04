@@ -194,6 +194,7 @@ async fn main() {
         .route("/events", get(stream_events))
         .route("/zsm/{*path}", get(zsm))
         .route("/dev/fake-mail", post(fake_mail))
+        .route("/dev/revoke", post(revoke))
         .route("/dev/sent", get(sent_mail))
         .with_state(shared);
 
@@ -282,6 +283,19 @@ async fn fake_mail(State(shared): State<Shared>, axum::Json(body): axum::Json<se
         ..Default::default()
     });
     axum::Json(serde_json::json!({ "id": id })).into_response()
+}
+
+async fn revoke(State(shared): State<Shared>, axum::Json(body): axum::Json<serde_json::Value>) -> Response {
+    let Some(fake) = &shared.fake else {
+        return (StatusCode::NOT_FOUND, "start the dev server with --fake-google").into_response();
+    };
+    if body["revoked"].as_bool().unwrap_or(true) {
+        fake.revoke_refresh_token();
+        fake.expire_access_token();
+    } else {
+        fake.restore_refresh_token();
+    }
+    StatusCode::NO_CONTENT.into_response()
 }
 
 async fn sent_mail(State(shared): State<Shared>) -> Response {

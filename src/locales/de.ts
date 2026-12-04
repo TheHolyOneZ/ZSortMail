@@ -47,6 +47,21 @@ export const de: Catalog = {
   'settings.language_hint':
     'Die Sprache der Menüs und Schaltflächen. Datumsangaben richten sich nach deinem Computer.',
   'settings.theme': 'Design',
+  'settings.about': 'Über',
+  'settings.sections': 'Bereiche der Einstellungen',
+  'set.theme_schedule': 'Design nach Tageszeit wechseln',
+  'set.theme_schedule_hint':
+    'Das Design oben gilt tagsüber, nachts ein anderes, zum Beispiel Sepia am Tag und Ink am Abend.',
+  'set.day_theme': 'Tagdesign',
+  'set.night_theme': 'Nachtdesign',
+  'set.day_from': 'Tag beginnt',
+  'set.night_from': 'Nacht beginnt',
+  'set.after_send': 'Nach dem Senden einer neuen Nachricht',
+  'set.after_send_hint':
+    'Wohin es nach einer neuen Nachricht oder einer Weiterleitung geht. Antworten bleiben immer, wo du bist.',
+  'set.after_conversation': 'Die Unterhaltung öffnen',
+  'set.after_stay': 'Dort bleiben, wo ich bin',
+  'set.after_sent': 'Zu Gesendet gehen',
   'settings.density': 'Dichte',
   'settings.motion': 'Bewegung',
 

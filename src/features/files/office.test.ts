@@ -20,7 +20,6 @@ function crc32(data: Uint8Array): number {
   return ~c >>> 0;
 }
 
-/** A small zip file, built the plain way, with each part deflated or stored. */
 function zip(parts: Record<string, string>, store = false): Uint8Array {
   const enc = new TextEncoder();
   const chunks: Uint8Array[] = [];

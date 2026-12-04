@@ -216,7 +216,7 @@ test('Mail is one flat inbox with categories kept apart', async ({ page }) => {
 test('notification settings are remembered and the log starts empty and explains itself', async ({
   page,
 }) => {
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/notifications'));
   const quiet = page.getByRole('switch', { name: 'Quiet hours' });
   await quiet.click();
   await expect(quiet).toBeChecked();
@@ -253,7 +253,7 @@ test('notification settings are remembered and the log starts empty and explains
 test('a test notification can be sent and shows up in the log, and the log can be filtered', async ({
   page,
 }) => {
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/notifications'));
   const everyone = page.getByRole('switch', { name: 'Every new message from people' });
   await expect(everyone).not.toBeChecked();
   await everyone.click();

@@ -44,6 +44,21 @@ export const en = {
   'settings.language': 'Language',
   'settings.language_hint': 'The language of the menus and buttons. Dates follow your computer.',
   'settings.theme': 'Theme',
+  'settings.about': 'About',
+  'settings.sections': 'Settings sections',
+  'set.theme_schedule': 'Change the theme with the time of day',
+  'set.theme_schedule_hint':
+    'Use the theme above by day and another one at night, for example Sepia in the day and Ink in the evening.',
+  'set.day_theme': 'Day theme',
+  'set.night_theme': 'Night theme',
+  'set.day_from': 'Day starts',
+  'set.night_from': 'Night starts',
+  'set.after_send': 'After sending a new message',
+  'set.after_send_hint':
+    'Where to go once a new message or a forward has been sent. Replies always stay where you are.',
+  'set.after_conversation': 'Open the conversation',
+  'set.after_stay': 'Stay where I am',
+  'set.after_sent': 'Go to Sent',
   'settings.density': 'Density',
   'settings.motion': 'Motion',
 

@@ -1,5 +1,6 @@
 export const PROFILE_KEYS = [
   'theme',
+  'themeSchedule',
   'customThemes',
   'density',
   'motion',
@@ -11,6 +12,7 @@ export const PROFILE_KEYS = [
   'categoriesFirst',
   'startPage',
   'rowActions',
+  'afterSend',
   'sidebar',
 ] as const;
 

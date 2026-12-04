@@ -27,6 +27,14 @@ async function clearDrafts(page: Page) {
     await ipc(page, 'delete_draft', { id: d.id });
 }
 
+async function takeBack(page: Page) {
+  const toast = page.getByRole('status').filter({ hasText: /^Sent\./ });
+  await toast.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('region', { name: 'New message' })).toBeVisible();
+  await clearDrafts(page);
+  await page.reload();
+}
+
 async function makeTeam(page: Page): Promise<number> {
   const team = await ipc<number>(page, 'save_category', {
     input: {
@@ -120,7 +128,7 @@ test('the three row buttons appear on hover, and the setting brings them back fo
   await page.mouse.move(0, 0);
   await expect(bar).toHaveCSS('opacity', '1');
 
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/appearance'));
   await page.getByRole('radio', { name: 'Always' }).first().click({ force: true });
   await page.goto(url('/river'));
   const always = page
@@ -135,13 +143,13 @@ test('the three row buttons appear on hover, and the setting brings them back fo
 
 test('the app opens on the screen chosen in Settings', async ({ page }) => {
   const errors = watchForErrors(page);
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/appearance'));
   await page.getByRole('radio', { name: 'Mail', exact: true }).first().click({ force: true });
   await page.goto(`/?now=${encodeURIComponent(NOW)}`);
   await expect(page).toHaveURL(/#\/river/);
   await expect(page.getByRole('heading', { name: 'Mail', level: 1 })).toBeVisible();
 
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/appearance'));
   await page.getByRole('radio', { name: 'People', exact: true }).first().click({ force: true });
   await page.goto(`/?now=${encodeURIComponent(NOW)}`);
   await expect(page).toHaveURL(/#\/people/);
@@ -251,6 +259,7 @@ test('a message may have a subject and no text; with no subject it asks first', 
   await expect(composer).toBeHidden();
   await expect(page.getByRole('status').filter({ hasText: /^Sent\./ })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Dinner at 8?' })).toBeVisible();
+  await takeBack(page);
   expect(errors).toEqual([]);
 });
 
@@ -275,6 +284,7 @@ test('a message with text and no subject goes after one question', async ({ page
   await ask.getByRole('button', { name: 'Send anyway' }).click();
   await expect(composer).toBeHidden();
   await expect(page.getByRole('status').filter({ hasText: /^Sent\./ })).toBeVisible();
+  await takeBack(page);
   expect(errors).toEqual([]);
 });
 
@@ -306,7 +316,7 @@ test('a person you hid is still offered in To, and Hidden is in the sidebar and 
     await expect(page.getByRole('heading', { name: 'Hidden', level: 1 })).toBeVisible();
     await expect(page.getByText(/Whitaker/).first()).toBeVisible();
 
-    await page.goto(url('/settings'));
+    await page.goto(url('/settings/people'));
     await expect(page.getByRole('link', { name: 'Open Hidden' })).toBeVisible();
   } finally {
     await ipc(page, 'hide_person', { id: person, hidden: false, until: null });
@@ -328,8 +338,175 @@ test('labels you hide leave the Mail sidebar, and Gmail’s own labels never sho
     const before = await labels.count();
     await labels.first().click({ force: true });
     await expect(labels).toHaveCount(before - 1);
-    await page.goto(url('/settings'));
+    await page.goto(url('/settings/appearance'));
     await expect(page.getByRole('list', { name: 'Labels in Mail' })).toBeVisible();
   }
+  expect(errors).toEqual([]);
+});
+
+test('Settings has a section list on the left and shows one section at a time, with an About page', async ({
+  page,
+}) => {
+  const errors = watchForErrors(page);
+  await page.goto(url('/settings'));
+  const sections = page.getByRole('navigation', { name: 'Settings sections' });
+  await expect(sections.getByRole('link')).toHaveCount(8);
+  await expect(sections.getByRole('link', { name: 'Accounts' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.getByRole('heading', { level: 2, name: 'Accounts' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Appearance' })).toHaveCount(0);
+
+  await sections.getByRole('link', { name: 'Appearance' }).click();
+  await expect(page).toHaveURL(/#\/settings\/appearance/);
+  await expect(sections.getByRole('link', { name: 'Appearance' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.getByRole('heading', { level: 2, name: 'Appearance' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Accounts' })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Language' })).toBeVisible();
+
+  await sections.getByRole('link', { name: 'About' }).click();
+  await expect(page.getByText(/^Version \d+\.\d+\.\d+/)).toBeVisible();
+  await expect(page.getByRole('link', { name: /Project on GitHub/ })).toHaveAttribute(
+    'href',
+    'https://github.com/TheHolyOneZ/ZSortMail',
+  );
+  await expect(page.getByRole('link', { name: /Website and downloads/ })).toBeVisible();
+  await expect(page.getByText('Updating', { exact: true })).toBeVisible();
+  await page.screenshot({ path: 'test-results/screens/settings-about.png' });
+
+  await page.goto(url('/settings/nonsense'));
+  await expect(page.getByRole('heading', { level: 2, name: 'Accounts' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('the theme can change with the time of day', async ({ page }) => {
+  const errors = watchForErrors(page);
+  const at = (time: string) =>
+    `/?now=${encodeURIComponent(`2026-12-04T${time}`)}#/settings/appearance`;
+  await page.goto(at('10:00:00'));
+  await page.getByRole('radio', { name: /Sepia/ }).check({ force: true });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'sepia');
+  await page.getByRole('switch', { name: 'Change the theme with the time of day' }).click();
+  await expect(page.getByText('Day theme', { exact: true })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Night theme' }).click();
+  await page.getByRole('option', { name: 'Midnight' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'sepia');
+
+  await page.goto(at('21:30:00'));
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'midnight');
+  await page.screenshot({ path: 'test-results/screens/theme-night.png' });
+
+  await page.goto(at('06:30:00'));
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'midnight');
+
+  await page.goto(at('07:00:00'));
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'sepia');
+
+  await page.getByLabel('Night starts').fill('20:00');
+  await page.goto(at('19:30:00'));
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'sepia');
+  await page.goto(at('20:00:00'));
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'midnight');
+
+  await page.getByRole('switch', { name: 'Change the theme with the time of day' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'sepia');
+  expect(errors).toEqual([]);
+});
+
+async function composeTo(page: Page, name: string, subject: string, text: string) {
+  await page.keyboard.press('c');
+  const composer = page.getByRole('region', { name: 'New message' });
+  await expect(composer).toBeVisible();
+  await page.keyboard.type(name);
+  await expect(composer.getByRole('option', { name: /Maya Okafor/ })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await composer.getByLabel('Subject').fill(subject);
+  await composer.getByRole('textbox', { name: 'Message' }).click();
+  await page.keyboard.type(text);
+  await composer.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(composer).toBeHidden();
+}
+
+test('after sending a new message you can stay where you are or go to Sent', async ({ page }) => {
+  const errors = watchForErrors(page);
+  await clearDrafts(page);
+  await page.goto(url('/people'));
+  await expect(page.getByRole('listbox', { name: 'People' })).toBeVisible();
+  await composeTo(page, 'okafor', 'Conversation is the default', 'One.');
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Conversation is the default' }),
+  ).toBeVisible();
+  await takeBack(page);
+
+  await page.goto(url('/settings/mail'));
+  await page.getByRole('combobox', { name: 'After sending a new message' }).click();
+  await page.getByRole('option', { name: 'Stay where I am' }).click();
+  await page.goto(url('/people'));
+  await expect(page.getByRole('listbox', { name: 'People' })).toBeVisible();
+  await composeTo(page, 'okafor', 'Stay put', 'Two.');
+  await expect(page.getByRole('status').filter({ hasText: /^Sent\./ })).toBeVisible();
+  await expect(page).toHaveURL(/#\/people$/);
+  await expect(page.getByRole('heading', { level: 2, name: 'Stay put' })).toHaveCount(0);
+  await takeBack(page);
+
+  await page.goto(url('/settings/mail'));
+  await page.getByRole('combobox', { name: 'After sending a new message' }).click();
+  await page.getByRole('option', { name: 'Go to Sent' }).click();
+  await page.goto(url('/people'));
+  await expect(page.getByRole('listbox', { name: 'People' })).toBeVisible();
+  await composeTo(page, 'okafor', 'Straight to Sent', 'Three.');
+  await expect(page).toHaveURL(/#\/river/);
+  await expect(page.getByRole('button', { name: /^Sent/ }).first()).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await expect(page.getByText('Straight to Sent').first()).toBeVisible();
+  await takeBack(page);
+  expect(errors).toEqual([]);
+});
+
+test('Enter in the composer makes the next line, not a gap, and a message you sent shows its bold text', async ({
+  page,
+}) => {
+  const errors = watchForErrors(page);
+  await clearDrafts(page);
+  await page.goto(url('/people'));
+  await expect(page.getByRole('listbox', { name: 'People' })).toBeVisible();
+  await page.keyboard.press('c');
+  const composer = page.getByRole('region', { name: 'New message' });
+  await expect(composer).toBeVisible();
+  await page.keyboard.type('okafor');
+  await expect(composer.getByRole('option', { name: /Maya Okafor/ })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await composer.getByLabel('Subject').fill('Spacing and bold');
+  const body = composer.getByRole('textbox', { name: 'Message' });
+  await body.click();
+  await page.keyboard.type('today');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('yesterday');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await composer.getByRole('button', { name: 'Bold' }).click();
+  await page.keyboard.type('last month');
+
+  const lines = body.locator('p');
+  await expect(lines).toHaveCount(4);
+  const first = await lines.nth(0).boundingBox();
+  const second = await lines.nth(1).boundingBox();
+  expect(first && second && Math.round(second.y - first.y)).toBe(Math.round(first?.height ?? 0));
+
+  await composer.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(composer).toBeHidden();
+  const strand = page.getByRole('region', { name: 'Conversation', exact: true });
+  await expect(
+    strand.locator('.letter.rich strong', { hasText: 'last month' }).first(),
+  ).toBeVisible();
+  await expect(strand.locator('.letter.rich p').first()).toHaveText('today');
+  await page.screenshot({ path: 'test-results/screens/sent-bold.png' });
+  await takeBack(page);
   expect(errors).toEqual([]);
 });

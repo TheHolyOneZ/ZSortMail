@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { qk, queryClient, useComposeSettings } from '@/lib/queries';
+import type { AfterSend } from '@/lib/schedule';
+import { useUi } from '@/lib/store';
 import { toastError } from '@/lib/toasts';
 import { SectionHeading } from '@/ui/SectionHeading';
 import { Select } from '@/ui/Select';
@@ -12,6 +14,8 @@ export function WritingSection() {
   const t = useT();
   const { data: settings } = useComposeSettings();
   const [signature, setSignature] = useState('');
+  const afterSend = useUi((u) => u.afterSend);
+  const setAfterSend = useUi((u) => u.setAfterSend);
 
   useEffect(() => {
     if (settings) setSignature(settings.signature);
@@ -71,6 +75,24 @@ export function WritingSection() {
             value: s,
             label: s === 0 ? 'Send at once' : `${s} seconds`,
           }))}
+        />
+      </div>
+      <div className="flex items-start justify-between gap-6 border-b border-rule py-4">
+        <div className="max-w-[52ch]">
+          <span className="block text-body font-medium">{t('set.after_send')}</span>
+          <p className="mt-0.5 text-ui text-text-2">{t('set.after_send_hint')}</p>
+        </div>
+        <Select<AfterSend>
+          label={t('set.after_send')}
+          className="w-52"
+          align="end"
+          value={afterSend}
+          onChange={setAfterSend}
+          options={[
+            { value: 'conversation', label: t('set.after_conversation') },
+            { value: 'stay', label: t('set.after_stay') },
+            { value: 'sent', label: t('set.after_sent') },
+          ]}
         />
       </div>
     </>

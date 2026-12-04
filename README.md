@@ -127,11 +127,11 @@ Link as many Gmail accounts as you like. Each is a profile with its own theme, d
 
 **Make it yours**
 
-Hide, show and reorder the sidebar tabs, hide labels you do not use, and pin categories there. Drag any divider. Pick an animation for each kind of movement, or none. Four key sets (ZSortMail, Gmail, Superhuman, Vim) with any single key changeable. English and German. Compact or comfortable spacing. Open on People, Mail or Today. Archive, snooze and trash show on hover or all the time. Its own title bar, so it looks the same on every system.
+Settings is a list of sections, one page each, with an About page. Hide, show and reorder the sidebar tabs, hide labels you do not use, and pin categories there. Use one theme by day and another at night. Choose whether sending a new message opens the conversation, stays put or goes to Sent. Drag any divider. Pick an animation for each kind of movement, or none. Four key sets (ZSortMail, Gmail, Superhuman, Vim) with any single key changeable. English and German. Compact or comfortable spacing. Open on People, Mail or Today. Archive, snooze and trash show on hover or all the time. Its own title bar, so it looks the same on every system.
 
 ## Install
 
-Installers for each system are on the [website](https://zsync.eu/zsortmail/) and on the Releases page when a version is tagged: an AppImage, deb and rpm for Linux, an installer for Windows (it installs for the current user, no administrator needed), and a dmg for macOS (Apple silicon; there is no Intel Mac build in 0.1.4).
+Installers for each system are on the [website](https://zsync.eu/zsortmail/) and on the Releases page when a version is tagged: an AppImage, deb and rpm for Linux, an installer for Windows (it installs for the current user, no administrator needed), and a dmg for macOS.
 
 These builds are not signed yet, so each system will complain the first time:
 
@@ -144,6 +144,8 @@ macOS 12 or newer is needed. Windows 10 or 11 is needed; the app uses the Edge W
 To make it your mail app, so that email links open in it: on Windows open Settings, Apps, Default apps, choose ZSortMail and set it for MAILTO. On macOS open Mail's settings and pick it under Default email reader. On Linux run `xdg-settings set default-url-scheme-handler mailto zsortmail.desktop`. The Windows installer and the deb and rpm register it; the AppImage does not. Registration on Windows and macOS has not been tried on a real machine yet.
 
 Your data lives in `~/.local/share/dev.zsortmail.app` on Linux, `~/Library/Application Support/dev.zsortmail.app` on macOS and `%APPDATA%\dev.zsortmail.app` on Windows. Sign-in tokens are kept in the system keychain (Secret Service, Keychain, Credential Manager), not in that folder. To start over, quit the app and delete the folder.
+
+To update, run the new installer over the old version. Your mail copy, settings and linked accounts stay. The Windows installer asks whether to uninstall first, and either choice works. If the uninstaller offers Delete the application data, leave it unticked unless you want to remove the local copy of your mail.
 
 ## Connecting Gmail
 

@@ -295,6 +295,48 @@ test('notification mail is tidied: named after the service, long links shortened
   expect(errors).toEqual([]);
 });
 
+test('when Google ends the sign-in every screen says so, and Link again fixes it', async ({
+  page,
+  context,
+}) => {
+  const errors = watchForErrors(page);
+  await page.goto(url('/people'));
+  await expect(page.getByRole('listbox', { name: 'People' })).toBeVisible();
+  const banner = page.getByRole('status', { name: 'Gmail is not syncing' });
+  await expect(banner).toHaveCount(0);
+
+  await page.request.post('/dev/revoke', { data: { revoked: true } });
+  await page.request.post('/ipc/sync_now', { data: {} });
+  await expect(banner).toBeVisible({ timeout: 20_000 });
+  await expect(banner).toContainText('you@gmail.example');
+  await expect(banner).toContainText('Your Google sign-in has expired');
+  await expect(banner.getByRole('button', { name: 'Link again' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/screens/sync-banner.png' });
+
+  await page.goto(url('/river'));
+  await expect(page.getByRole('heading', { name: 'Mail', level: 1 })).toBeVisible();
+  await expect(banner).toBeVisible();
+  const heading = await page.getByRole('heading', { name: 'Mail', level: 1 }).boundingBox();
+  const bar = await banner.boundingBox();
+  expect(heading && bar && heading.y >= bar.y + bar.height - 1).toBe(true);
+
+  await page.goto(url('/settings'));
+  await expect(page.getByText(/Your Google sign-in has expired/)).toBeVisible();
+  await expect(banner).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Link again' })).toBeVisible();
+
+  await page.goto(url('/people'));
+  await page.request.post('/dev/revoke', { data: { revoked: false } });
+  const popup = context.waitForEvent('page');
+  await banner.getByRole('button', { name: 'Link again' }).click();
+  const opened = await popup;
+  await expect(opened.getByText('ZSortMail is linked to your Gmail')).toBeVisible();
+  await expect(banner).toHaveCount(0, { timeout: 20_000 });
+  await page.goto(url('/settings'));
+  await expect(page.getByText(/Up to date\. Checked/)).toBeVisible({ timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
 test('Settings shows the account syncing, and removing it returns to the welcome screen', async ({
   page,
 }) => {

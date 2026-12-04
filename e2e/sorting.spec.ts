@@ -208,7 +208,7 @@ test('favourites and muting are remembered, and Settings holds domain rules and 
     .poll(async () => (await ipc<{ vip: boolean }>(page, 'get_person_flags', { id: wei })).vip)
     .toBe(false);
 
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/sorting'));
   await page.getByLabel('Domain').fill('spam-shop.example');
   await page.getByRole('combobox', { name: 'What to do' }).click();
   await page.getByRole('option', { name: /^Block/ }).click();
@@ -231,7 +231,7 @@ test('favourites and muting are remembered, and Settings holds domain rules and 
   const found = await ipc<{ messages: unknown[] }>(page, 'search', { query: 'group:neighbours' });
   expect(found.messages.length).toBeGreaterThan(0);
 
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/sorting'));
   await page.getByRole('list', { name: 'Groups' }).getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByRole('list', { name: 'Groups' })).toHaveCount(0);
   expect(errors).toEqual([]);

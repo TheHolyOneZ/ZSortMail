@@ -48,6 +48,32 @@
     text-decoration-thickness: 1px;
   }
 
+  .letter.rich p.tight {
+    margin: 0;
+  }
+
+  .letter.rich ul,
+  .letter.rich ol {
+    margin: 0.4em 0;
+    padding-inline-start: 1.4em;
+  }
+
+  .letter.rich ul {
+    list-style: disc;
+  }
+
+  .letter.rich ol {
+    list-style: decimal;
+  }
+
+  .letter.rich blockquote {
+    margin: 0.4em 0;
+  }
+
+  .letter.rich pre {
+    white-space: pre-wrap;
+  }
+
   .quoted {
     border-inline-start: 2px solid var(--paper-rule);
     padding-inline-start: 12px;
@@ -289,16 +315,12 @@
     outline: none;
     font-family: var(--font-read);
     font-size: 15px;
-    line-height: 1.6;
+    line-height: 1.5;
     overflow-wrap: anywhere;
   }
 
   .composer-editor p {
-    margin: 0 0 0.7em;
-  }
-
-  .composer-editor p:last-child {
-    margin-bottom: 0;
+    margin: 0;
   }
 
   .composer-editor p.is-editor-empty:first-child::before {

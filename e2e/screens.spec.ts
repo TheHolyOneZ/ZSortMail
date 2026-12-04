@@ -87,7 +87,7 @@ for (const theme of THEMES) {
 test('settings renders and switches theme', async ({ page }) => {
   const errors = watchForErrors(page);
   await page.setViewportSize(SIZES.wide);
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/appearance'));
   await settle(page);
   await page.getByRole('radio', { name: /^Ink/ }).check({ force: true });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -156,7 +156,14 @@ test('the 300-message conversation opens quickly and stays usable', async ({ pag
 
 const AUDITED = [
   '/people/1/c/1',
-  '/settings',
+  '/settings/accounts',
+  '/settings/appearance',
+  '/settings/mail',
+  '/settings/sorting',
+  '/settings/people',
+  '/settings/notifications',
+  '/settings/keyboard',
+  '/settings/about',
   '/__design',
   '/today',
   '/river',

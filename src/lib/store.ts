@@ -1,11 +1,22 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { type Animations, DEFAULT_ANIMATIONS } from '@/lib/animations';
 import type { PeopleFilter } from '@/lib/bindings';
+import { now } from '@/lib/clock';
 import { applyCustom, CUSTOM_PREFIX, type CustomTheme } from '@/lib/customTheme';
 import { direction, type LocalePreference, resolveLocale } from '@/lib/i18n';
 import { DEFAULT_KEYS, type Keys } from '@/lib/keymap';
+import {
+  type AfterSend,
+  cleanSchedule,
+  DEFAULT_SCHEDULE,
+  isAfterSend,
+  isNight,
+  minutesOfDay,
+  msUntilSwitch,
+  type ThemeSchedule,
+} from '@/lib/schedule';
 import { isTheme, type ThemePreference } from '@/lib/themes';
 import type { MotionPreference } from '@/motion/governor';
 import {
@@ -51,6 +62,12 @@ export function startRoute(): '/people' | '/river' | '/today' {
 
 interface UiState {
   theme: ThemePreference;
+  themeSchedule: ThemeSchedule;
+  setThemeSchedule: (change: Partial<ThemeSchedule>) => void;
+  afterSend: AfterSend;
+  setAfterSend: (mode: AfterSend) => void;
+  mailJump: string | null;
+  setMailJump: (box: string | null) => void;
   density: Density;
   motion: MotionPreference;
   peopleView: PeopleView;
@@ -101,6 +118,7 @@ interface UiState {
 function defaultSettings(): Snapshot {
   return snapshotOf({
     theme: 'system',
+    themeSchedule: DEFAULT_SCHEDULE,
     customThemes: [],
     density: 'comfortable',
     motion: 'auto',
@@ -112,6 +130,7 @@ function defaultSettings(): Snapshot {
     categoriesFirst: true,
     startPage: 'people',
     rowActions: 'hover',
+    afterSend: 'conversation',
     sidebar: DEFAULT_SIDEBAR,
   });
 }
@@ -120,6 +139,13 @@ export const useUi = create<UiState>()(
   persist(
     (set, get) => ({
       theme: 'system',
+      themeSchedule: DEFAULT_SCHEDULE,
+      setThemeSchedule: (change) =>
+        set((st) => ({ themeSchedule: cleanSchedule({ ...st.themeSchedule, ...change }) })),
+      afterSend: 'conversation',
+      setAfterSend: (afterSend) => set({ afterSend }),
+      mailJump: null,
+      setMailJump: (mailJump) => set({ mailJump }),
       density: 'comfortable',
       motion: 'auto',
       peopleView: 'list',
@@ -135,6 +161,10 @@ export const useUi = create<UiState>()(
         set((st) => ({
           customThemes: st.customThemes.filter((t) => t.id !== id),
           theme: st.theme === `${CUSTOM_PREFIX}${id}` ? 'system' : st.theme,
+          themeSchedule:
+            st.themeSchedule.night === `${CUSTOM_PREFIX}${id}`
+              ? { ...st.themeSchedule, night: DEFAULT_SCHEDULE.night }
+              : st.themeSchedule,
         })),
       draftTheme: null,
       setDraftTheme: (draftTheme) => set({ draftTheme }),
@@ -203,6 +233,8 @@ export const useUi = create<UiState>()(
           overrides: merged.keys?.overrides ?? {},
         };
         merged.sidebar = cleanSidebar(merged.sidebar);
+        merged.themeSchedule = cleanSchedule(merged.themeSchedule);
+        if (!isAfterSend(merged.afterSend)) merged.afterSend = 'conversation';
         merged.profiles = { ...NO_PROFILES, ...(merged.profiles ?? {}) };
         merged.customThemes = Array.isArray(merged.customThemes) ? merged.customThemes : [];
         if (!isStartPage(merged.startPage)) merged.startPage = 'people';
@@ -214,10 +246,17 @@ export const useUi = create<UiState>()(
         ) {
           merged.theme = 'system';
         }
+        if (
+          merged.themeSchedule.night.startsWith(CUSTOM_PREFIX) &&
+          !merged.customThemes.some((t) => `${CUSTOM_PREFIX}${t.id}` === merged.themeSchedule.night)
+        ) {
+          merged.themeSchedule = { ...merged.themeSchedule, night: DEFAULT_SCHEDULE.night };
+        }
         return merged;
       },
       partialize: (s) => ({
         theme: s.theme,
+        themeSchedule: s.themeSchedule,
         density: s.density,
         motion: s.motion,
         peopleView: s.peopleView,
@@ -231,6 +270,7 @@ export const useUi = create<UiState>()(
         categoriesFirst: s.categoriesFirst,
         startPage: s.startPage,
         rowActions: s.rowActions,
+        afterSend: s.afterSend,
         sidebar: s.sidebar,
         profiles: s.profiles,
       }),
@@ -244,10 +284,26 @@ export const rowHeights = {
 } as const;
 
 export function useApplyUiPreferences(): void {
-  const theme = useUi((s) => s.theme);
+  const chosen = useUi((s) => s.theme);
+  const schedule = useUi((s) => s.themeSchedule);
   const density = useUi((s) => s.density);
   const anim = useUi((s) => s.anim);
   const language = useUi((s) => s.language);
+  const [, refresh] = useState(0);
+  useEffect(() => {
+    if (!schedule.on) return;
+    const bump = () => refresh((n) => n + 1);
+    const timer = window.setTimeout(bump, msUntilSwitch(schedule, new Date(now())));
+    window.addEventListener('focus', bump);
+    document.addEventListener('visibilitychange', bump);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', bump);
+      document.removeEventListener('visibilitychange', bump);
+    };
+  }, [schedule]);
+  const night = schedule.on && isNight(schedule, minutesOfDay(new Date(now())));
+  const theme = night ? schedule.night : chosen;
   useEffect(() => {
     const locale = resolveLocale(language, navigator.languages);
     document.documentElement.lang = locale;

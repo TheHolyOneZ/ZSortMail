@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.5
+
+Settings, themes, writing and sent mail, from the fifth round of issues.
+
+- Settings has a list of sections on the left (Accounts, Appearance, Mail, Sorting, People, Notifications, Keyboard and About) and shows one at a time, instead of one long page. (#18)
+- Settings, About: the version, links to the GitHub project and the website, the licence, and short notes on updating and on being asked to link Gmail again. (#22, #19)
+- Settings, Appearance, Change the theme with the time of day: a day theme, a night theme and the times they start, for example Sepia by day and Ink in the evening. It switches by itself. (#20)
+- Settings, Mail, After sending a new message: open the conversation (as before), stay where you are, or go to Sent. (#21)
+- Writing: Enter starts the next line instead of leaving a gap, and blank lines you type are kept in the message that is sent, so the other person sees the same spacing. (#23)
+- Messages you sent show their bold, italic, underline, links and lists in the conversation, not just plain text. (#24)
+- When Google ends the sign-in (it expired or was revoked), a banner now says so on every screen, names the account and has a Link again button. Before, this only showed in Settings, Accounts, and everywhere else syncing just stopped without a word.
+- Version 0.1.5.
+
 ## 0.1.4
 
 Mail list, writing, hidden people and file previews, from the fourth round of issues.
