@@ -89,6 +89,16 @@ export function MailScreen() {
   const [viewName, setViewName] = useState('');
   const searching = query.trim().length > 0;
   const [box, setBox] = useState('inbox');
+  const jump = useUi((u) => u.mailJump);
+  const setJump = useUi((u) => u.setMailJump);
+  useEffect(() => {
+    if (jump === null) return;
+    setBox(jump);
+    setQuery('');
+    setPicked(new Set());
+    setLimit(PAGE);
+    setJump(null);
+  }, [jump, setJump, setQuery]);
   const [reading, setReading] = useState<{ id: number; person: number | null } | null>(null);
   const wide = useWide();
   const { data: allTags = [] } = useTags();

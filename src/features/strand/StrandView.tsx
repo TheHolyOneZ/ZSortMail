@@ -55,6 +55,7 @@ import { Letter } from './Letter';
 import { useLinkGuard } from './LinkGuard';
 import { MailFrame } from './MailFrame';
 import { MessageDetails } from './MessageDetails';
+import { RichLetter } from './RichLetter';
 import { TagBar } from './TagBar';
 import { UnsubscribeRow } from './Unsubscribe';
 
@@ -522,6 +523,8 @@ function MessageRow({
                 <FrameNotes message={m} allowRemote={allowRemote} onAllowRemote={onAllowRemote} />
                 <MailFrame message={m} allowRemote={allowRemote} onLink={onLink} />
               </>
+            ) : m.from.is_me && m.html_url ? (
+              <RichLetter message={m} fallback={<Letter text={m.text} />} />
             ) : (
               <Letter text={m.text} />
             )}

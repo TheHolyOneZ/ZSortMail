@@ -210,7 +210,7 @@ test('an email can be sent later, and shows under Scheduled until its time', asy
 });
 
 test('the signature from Settings is added to new messages', async ({ page }) => {
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/mail'));
   await page.getByLabel('Signature').fill('Zo\nZSortMail, written on paper');
   await page.getByRole('combobox', { name: 'Undo send' }).focus();
   await expect
@@ -225,7 +225,10 @@ test('the signature from Settings is added to new messages', async ({ page }) =>
     .toBe(20);
 
   await page.keyboard.press('Escape');
-  await page.getByRole('link', { name: 'People' }).click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'People' })
+    .click();
   await page.keyboard.press('c');
   const composer = page.getByRole('region', { name: 'New message' });
   await expect(composer.getByRole('textbox', { name: 'Message' })).toContainText(

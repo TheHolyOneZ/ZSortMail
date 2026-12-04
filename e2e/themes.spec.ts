@@ -35,7 +35,7 @@ test('every theme meets the contrast rules on the main screens', async ({ browse
 });
 
 test('a theme is picked from Settings, applies at once and is remembered', async ({ page }) => {
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/appearance'));
   await page.getByRole('radio', { name: /Forest/ }).check({ force: true });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'forest');
   await page.screenshot({ path: 'test-results/screens/themes-settings.png' });
@@ -49,7 +49,7 @@ test('animations are chosen in Settings: dialogs and notices follow, and every p
   page,
   browser,
 }) => {
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/appearance'));
   await page.getByRole('combobox', { name: 'Dialogs' }).click();
   await page.getByRole('option', { name: /^Rise/ }).click();
   await expect(page.locator('html')).toHaveAttribute('data-dialog-anim', 'rise');
@@ -92,7 +92,7 @@ test('animations are chosen in Settings: dialogs and notices follow, and every p
 test('a key preset is picked in Settings and a single key can be changed, with clashes refused', async ({
   page,
 }) => {
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/keyboard'));
   await page.getByRole('combobox', { name: 'Keys' }).click();
   await page.getByRole('option', { name: /^Vim/ }).click();
   const archive = page.getByRole('listitem').filter({ hasText: /^Archive/ });
@@ -105,7 +105,10 @@ test('a key preset is picked in Settings and a single key can be changed, with c
   await expect(archive.locator('kbd')).toHaveText('q');
   await page.screenshot({ path: 'test-results/screens/keyboard.png', fullPage: true });
 
-  await page.getByRole('link', { name: 'People' }).click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'People' })
+    .click();
   await page.getByRole('option', { name: /Maya Okafor/ }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Q3 launch checklist' })).toBeVisible();
   await page
@@ -117,7 +120,7 @@ test('a key preset is picked in Settings and a single key can be changed, with c
   await expect(page.getByRole('status').filter({ hasText: 'Archived.' })).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).last().click();
 
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/keyboard'));
   await page.getByRole('button', { name: /Back to the Vim keys/ }).click();
   await expect(
     page
@@ -132,7 +135,7 @@ test('a key preset is picked in Settings and a single key can be changed, with c
 test('the language is chosen in Settings, changes the menus at once, and is remembered', async ({
   page,
 }) => {
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/appearance'));
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Language' }).click();
   await page.getByRole('option', { name: 'Deutsch', exact: true }).click();
@@ -153,7 +156,7 @@ test('a dropdown stays attached to its button when the page scrolls, and a switc
   page,
 }) => {
   await page.setViewportSize({ width: 1360, height: 700 });
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/keyboard'));
   const field = page.getByRole('combobox', { name: 'Keys' });
   await field.scrollIntoViewIfNeeded();
   await field.click();
@@ -171,6 +174,7 @@ test('a dropdown stays attached to its button when the page scrolls, and a switc
   expect(await gap()).toBeLessThanOrEqual(before + 2);
   await page.keyboard.press('Escape');
 
+  await page.goto(url('/settings/mail'));
   const sw = page.getByRole('switch', { name: 'Tidy up letters' });
   await sw.scrollIntoViewIfNeeded();
   const knob = sw.locator('xpath=../span[contains(@class,"toggle-knob")]');
@@ -190,6 +194,7 @@ test('a dropdown stays attached to its button when the page scrolls, and a switc
   }
   await sw.click();
 
+  await page.goto(url('/settings/appearance'));
   await page.getByRole('button', { name: 'Try it' }).scrollIntoViewIfNeeded();
   const tryIt = await page.getByRole('button', { name: 'Try it' }).boundingBox();
   expect(tryIt?.height).toBeLessThan(40);
@@ -198,7 +203,7 @@ test('a dropdown stays attached to its button when the page scrolls, and a switc
 test('a custom theme is made from hex or rgb colours, shown live, checked for readability, saved and removed', async ({
   page,
 }) => {
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/appearance'));
   await page.getByRole('button', { name: 'Create a theme' }).click();
   const dialog = page.getByRole('dialog', { name: 'New theme' });
   await dialog.getByLabel('Name').fill('Dusk');

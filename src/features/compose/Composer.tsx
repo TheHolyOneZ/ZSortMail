@@ -11,6 +11,7 @@ import { useComposer } from '@/lib/composer';
 import { formatSize } from '@/lib/format';
 import { useComposeSettings } from '@/lib/queries';
 import { snoozeChoices } from '@/lib/snooze';
+import { useUi } from '@/lib/store';
 import { toast, toastError, useToasts } from '@/lib/toasts';
 import { Button } from '@/ui/controls';
 import { Dialog } from '@/ui/Dialog';
@@ -228,7 +229,6 @@ function Form({ draft }: { draft: Draft }) {
     }
   }
 
-  /** Like most mail apps: a message without a subject asks once before it goes. */
   function unlessNoSubject(go: () => void) {
     if (busy) return;
     if (subject.trim()) go();
@@ -263,14 +263,20 @@ function Form({ draft }: { draft: Draft }) {
         },
         Math.max(undoMs, 4000),
       );
-      if ((draft.mode === 'new' || draft.mode === 'forward') && ticket.person_id !== null) {
-        void navigate({
-          to: '/people/$personId/c/$conversationId',
-          params: {
-            personId: String(ticket.person_id),
-            conversationId: String(ticket.conversation_id),
-          },
-        });
+      if (draft.mode === 'new' || draft.mode === 'forward') {
+        const { afterSend, setMailJump } = useUi.getState();
+        if (afterSend === 'sent') {
+          setMailJump('sent');
+          void navigate({ to: '/river' });
+        } else if (afterSend === 'conversation' && ticket.person_id !== null) {
+          void navigate({
+            to: '/people/$personId/c/$conversationId',
+            params: {
+              personId: String(ticket.person_id),
+              conversationId: String(ticket.conversation_id),
+            },
+          });
+        }
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String((e as { message?: string }).message ?? e));

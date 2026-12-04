@@ -15,6 +15,10 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { normaliseUrl } from './link';
 
+export function keepBlankLines(html: string): string {
+  return html.replace(/<p([^>]*)><\/p>/g, '<p$1><br></p>');
+}
+
 function Tool({
   label,
   hint,
@@ -72,6 +76,7 @@ export function Editor({
         codeBlock: false,
         horizontalRule: false,
         strike: false,
+        paragraph: { HTMLAttributes: { style: 'margin:0' } },
         link: { openOnClick: false, autolink: true, defaultProtocol: 'https' },
       }),
       Placeholder.configure({ placeholder: 'Write your message' }),
@@ -105,7 +110,7 @@ export function Editor({
         return false;
       },
     },
-    onUpdate: ({ editor: e }) => onChange(e.getHTML(), e.getText()),
+    onUpdate: ({ editor: e }) => onChange(keepBlankLines(e.getHTML()), e.getText()),
   });
 
   const state = useEditorState({

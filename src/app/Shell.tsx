@@ -16,6 +16,7 @@ import { Airmail } from '@/ui/Airmail';
 import { Toaster } from '@/ui/Toaster';
 import { ProfileGate } from '../features/profiles/ProfileGate';
 import { Rail } from './Rail';
+import { SyncBanner } from './SyncBanner';
 import { Frame } from './TitleBar';
 
 export function Shell() {
@@ -83,8 +84,11 @@ export function Shell() {
         }}
       >
         <Rail />
-        <main className="min-h-0 min-w-0 bg-pane">
-          <Outlet />
+        <main className="flex min-h-0 min-w-0 flex-col bg-pane">
+          <SyncBanner />
+          <div className="min-h-0 flex-1">
+            <Outlet />
+          </div>
         </main>
         {syncing && (
           <div

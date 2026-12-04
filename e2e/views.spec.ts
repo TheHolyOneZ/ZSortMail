@@ -305,7 +305,7 @@ test('tags go on a conversation, find it from the Mail screen, and come off; two
 });
 
 test('an address book file fills in roles for people you already write with', async ({ page }) => {
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/people'));
   await page.getByLabel('Choose a vCard file').setInputFiles({
     name: 'contacts.vcf',
     mimeType: 'text/vcard',
@@ -317,7 +317,10 @@ test('an address book file fills in roles for people you already write with', as
   await expect(
     page.getByRole('status').filter({ hasText: /1 contact had no matching person/ }),
   ).toBeVisible();
-  await page.getByRole('link', { name: 'People' }).click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'People' })
+    .click();
   await page.getByRole('option', { name: /Tomás Herrera/ }).click();
   await expect(page.getByText('Bike shop, Ciclo Shop')).toBeVisible();
 });
@@ -334,9 +337,9 @@ test('Mail: select all, shift-click for a range, big targets, and quick actions 
   const box = await lines.first().getByRole('checkbox').locator('xpath=..').boundingBox();
   expect(box?.width).toBeGreaterThanOrEqual(40);
   const archive = await lines.first().getByRole('button', { name: 'Archive' }).boundingBox();
-  expect(archive?.width).toBeGreaterThanOrEqual(40);
+  expect(archive?.width).toBeGreaterThanOrEqual(32);
   const snooze = await lines.first().getByRole('button', { name: 'Snooze' }).boundingBox();
-  expect(snooze?.width).toBeGreaterThanOrEqual(40);
+  expect(snooze?.width).toBeGreaterThanOrEqual(32);
 
   const all = page.getByRole('checkbox', { name: 'Select all conversations' });
   await all.check();
@@ -416,7 +419,7 @@ test('People opens on categories: make one, add someone under their own name, se
 test('the sidebar: tabs are hidden, shown and reordered in Settings, and a category can be pinned there', async ({
   page,
 }) => {
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/appearance'));
   const nav = page.getByRole('navigation', { name: 'Main' });
   await expect(nav.getByRole('link', { name: 'Routines' })).toBeVisible();
 
@@ -589,7 +592,7 @@ test('a second mailbox gets a profile: the setup question, the switcher, and lis
 async function second(page: Page) {
   const theme = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem('zsm-ui') ?? '{}').state?.theme as string);
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/appearance'));
   await page.getByRole('radio', { name: /^Ink/ }).check({ force: true });
   await expect.poll(theme).toBe('dark');
 

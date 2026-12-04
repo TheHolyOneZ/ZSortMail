@@ -15,7 +15,6 @@ export type SidebarTab = (typeof SIDEBAR_TABS)[number];
 export interface SidebarLayout {
   order: SidebarTab[];
   hidden: SidebarTab[];
-  /** Label names the person tucked away in the Mail sidebar. */
   hiddenLabels: string[];
 }
 
@@ -57,11 +56,6 @@ export function visibleTabs(layout: SidebarLayout): SidebarTab[] {
   return layout.order.filter((t) => !layout.hidden.includes(t));
 }
 
-/**
- * Labels Gmail keeps for itself: the old star colours, the Promotions-style
- * categories, the "[Gmail]/..." folders and the uppercase system ids. They are
- * not something a person made, so the sidebar leaves them out.
- */
 const GMAIL_OWN =
   /^(\[gmail\]|\[imap\]|category_|chat$|inbox$|sent$|draft$|trash$|spam$|unread$|starred$|important$|(yellow|blue|red|orange|green|purple)_(star|bang|check|info|question|guillemet)$)/i;
 

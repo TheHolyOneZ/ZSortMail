@@ -204,7 +204,7 @@ test('the wall of people', async ({ page }) => {
 
 test('themes and the theme editor', async ({ page }) => {
   await look(page, 'light');
-  await page.goto(url('/settings'));
+  await page.goto(url('/settings/appearance'));
   await page.getByRole('button', { name: 'Create a theme' }).click();
   const dialog = page.getByRole('dialog', { name: 'New theme' });
   await dialog.getByLabel('Name').fill('Dusk');

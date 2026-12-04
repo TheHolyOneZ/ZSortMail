@@ -204,6 +204,10 @@ impl FakeGoogle {
         lock(&self.state).refresh_revoked = true;
     }
 
+    pub fn restore_refresh_token(&self) {
+        lock(&self.state).refresh_revoked = false;
+    }
+
     pub fn set_token_lifetime(&self, seconds: u64) {
         lock(&self.state).token_lifetime = seconds;
     }

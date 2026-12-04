@@ -1,9 +1,3 @@
-/**
- * Readers for the office files people send by mail, so the preview can show them
- * without leaving the app. Nothing here runs anything from the file: it is only
- * unzipped and its XML read as text.
- */
-
 const MAX_PART = 64 * 1024 * 1024;
 
 export const MAX_ROWS = 2000;
@@ -22,11 +16,8 @@ export function officeKind(name: string): OfficeKind | null {
 export interface Sheet {
   name: string;
   rows: string[][];
-  /** True when rows or columns were left out to keep the preview quick. */
   cut: boolean;
 }
-
-/* ---------------------------------------------------------------- zip */
 
 async function inflate(data: Uint8Array): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'undefined') {
@@ -62,7 +53,6 @@ async function inflate(data: Uint8Array): Promise<Uint8Array> {
   return out;
 }
 
-/** The named parts of a zip file, unpacked. Parts that are not asked for are skipped. */
 export async function unzip(
   data: Uint8Array,
   want: (name: string) => boolean,
@@ -104,8 +94,6 @@ export async function unzip(
   return out;
 }
 
-/* ---------------------------------------------------------------- xml */
-
 function xml(bytes: Uint8Array | undefined): Document | null {
   if (!bytes) return null;
   const doc = new DOMParser().parseFromString(new TextDecoder().decode(bytes), 'application/xml');
@@ -120,7 +108,6 @@ function children(node: Element, local: string): Element[] {
   return Array.from(node.children).filter((c) => c.localName === local);
 }
 
-/** The text of every <t> inside a node, skipping phonetic runs. */
 function runs(node: Element): string {
   let out = '';
   for (const t of all(node, 't')) {
@@ -129,8 +116,6 @@ function runs(node: Element): string {
   }
   return out;
 }
-
-/* --------------------------------------------------------------- xlsx */
 
 const BUILTIN_DATES = new Set([
   14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51,
@@ -295,8 +280,6 @@ export async function readXlsx(data: Uint8Array): Promise<Sheet[]> {
   return sheets;
 }
 
-/* ---------------------------------------------------------------- csv */
-
 export function parseCsv(text: string, delimiter: string): Sheet {
   const rows: string[][] = [];
   let row: string[] = [];
@@ -345,8 +328,6 @@ export function csvDelimiter(name: string, text: string): string {
   counts.sort((a, b) => b[1] - a[1]);
   return counts[0] && counts[0][1] > 0 ? counts[0][0] : ',';
 }
-
-/* ---------------------------------------------------------------- docx */
 
 function paragraph(p: Element): string {
   let out = '';

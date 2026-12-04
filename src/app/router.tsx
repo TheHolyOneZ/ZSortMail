@@ -133,6 +133,12 @@ const settingsRoute = createRoute({
   component: SettingsScreen,
 });
 
+const settingsPageRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'settings/$page',
+  component: SettingsScreen,
+});
+
 const SpikesScreen = lazy(async () => {
   if (import.meta.env.DEV) {
     const module = await import('@/features/spikes/SpikesScreen');
@@ -173,6 +179,7 @@ const routeTree = rootRoute.addChildren([
   waitingRoute,
   routinesRoute,
   settingsRoute,
+  settingsPageRoute,
   designRoute,
   spikesRoute,
 ]);
