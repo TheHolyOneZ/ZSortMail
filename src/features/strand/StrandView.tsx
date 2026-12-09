@@ -384,6 +384,7 @@ function StrandContent({
                   const at = previewItems.findIndex((item) => item.id === attachmentId);
                   if (at >= 0) setPreview(at);
                 }}
+                onForward={() => void composeFor(conversationId, 'forward', '', m.id)}
               />
             </Fragment>
           ))}
@@ -431,6 +432,7 @@ function MessageRow({
   onAllowRemote,
   onLink,
   onOpenAttachment,
+  onForward,
 }: {
   message: MessageView;
   open: boolean;
@@ -440,6 +442,7 @@ function MessageRow({
   onAllowRemote: (allow: boolean) => void;
   onLink: (href: string, text: string) => void;
   onOpenAttachment: (attachmentId: number) => void;
+  onForward: () => void;
 }) {
   const [showQuoted, setShowQuoted] = useState(false);
   const [details, setDetails] = useState(false);
@@ -513,6 +516,14 @@ function MessageRow({
               className="shrink-0 rounded-control border border-paper-rule px-2 py-0.5 text-meta font-medium text-paper-text-2 transition-colors hover:bg-black/5 hover:text-paper-text"
             >
               {details ? 'Hide details' : 'Details'}
+            </button>
+            <button
+              type="button"
+              aria-label="Forward this message"
+              onClick={onForward}
+              className="shrink-0 rounded-control border border-paper-rule px-2 py-0.5 text-meta font-medium text-paper-text-2 transition-colors hover:bg-black/5 hover:text-paper-text"
+            >
+              Forward
             </button>
           </div>
           {details && <MessageDetails message={m} />}

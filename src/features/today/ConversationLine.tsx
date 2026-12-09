@@ -95,13 +95,13 @@ export function ConversationLine({
           <span
             dir="auto"
             className={cn(
-              'block truncate text-ui',
+              'block min-h-[1lh] truncate text-ui',
               unread ? 'font-semibold text-text' : 'text-text-2',
             )}
           >
             {c.subject}
           </span>
-          <span dir="auto" className="block truncate text-meta text-text-2">
+          <span dir="auto" className="block min-h-[1lh] truncate text-meta text-text-2">
             {c.snippet}
           </span>
         </span>

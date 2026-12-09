@@ -12,6 +12,6 @@ Google only lets an app read your Gmail through a "client" that the app's owner 
 
 When your browser opens Google it will say the app isn't verified. That's normal, it's your own: Advanced, then Go to ZSortMail. Leave the Gmail box ticked on the permissions screen, because Google lets you untick it and then nothing syncs.
 
-While the project is in Testing, Google logs you out after a week and ZSortMail shows a Link again button. Setting the project to In production should stop that, though I haven't tried it. After you change it, link the account once more to get a fresh sign-in.
+While the project is in Testing, Google ends the sign-in after 7 days (Google's own OAuth documentation says so for every External project in Testing that asks for more than name, email and profile) and ZSortMail shows a Link again button. To stop that, open https://console.cloud.google.com/auth/audience, press Publish app and confirm. The status changes to In production and the sign-in screen still says the app isn't verified, which is fine for your own use. Then link the account once more so you have a fresh sign-in.
 
 If it fails: "access_denied" means step 4, "redirect_uri_mismatch" means step 6.

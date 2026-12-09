@@ -98,7 +98,7 @@ It is pre-release software. It has been used every day on Linux, against real Gm
 
 **Writing**
 
-- A rich-text composer with recipient suggestions, drafts that save themselves, reply, reply to all and forward.
+- A rich-text composer with recipient suggestions, drafts that save themselves, reply, reply to all and forward. A forward takes the files and pictures of the message along, and any message in a conversation can be forwarded on its own.
 - Undo send inside a window you choose, send later, and "remind me if nobody replies in three days".
 - Routines: recurring or on-demand emails with variables such as the date and weekday. A routine you missed because the computer was asleep runs once, marked late, and will not send by itself if it is badly overdue.
 - A Write button is always in the sidebar, and on every person. Write to a whole category from its page, or type the category's name in the To field. Everyone goes in Bcc when you use the page button, so nobody sees the others' addresses.
@@ -162,7 +162,7 @@ Google only lets an app read Gmail through a client that its owner registers, an
 6. Under <a href="https://console.cloud.google.com/auth/clients">Clients</a>, create a client of type Desktop app. Any other type fails later.
 7. Paste the Client ID and Client secret into ZSortMail, or paste the JSON file Google lets you download and both fill in. Then link the account.
 
-When your browser opens Google it will say the app is not verified. That is expected for your own client: press Advanced, then Go to ZSortMail. Keep the Gmail box ticked on the permissions screen; without it nothing can sync, and ZSortMail will tell you if that happened. While the project is in Testing, Google asks you to sign in again about once a week, and ZSortMail shows a Link again button when it does.
+When your browser opens Google it will say the app is not verified. That is expected for your own client: press Advanced, then Go to ZSortMail. Keep the Gmail box ticked on the permissions screen; without it nothing can sync, and ZSortMail will tell you if that happened. While the project is in Testing, Google ends the sign-in after 7 days and ZSortMail shows a Link again button. To stop that, open Audience in the Google Cloud console, press Publish app and confirm, then link again once.
 
 </details>
 
@@ -212,8 +212,6 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 pnpm lint && pnpm typecheck && pnpm test
-pnpm exec playwright install chromium   # once
-pnpm e2e
 ```
 
 If you change a Rust type that the interface uses, run `pnpm bindings` so `src/lib/bindings.ts` follows.
@@ -229,8 +227,7 @@ crates/
   zsm-gmail     Google sign-in, the Gmail client, sync and the send queue
   zsm-app       the one service the shell and the test server both drive
   zsm-testkit   a pretend Google for tests
-  zsm-devserver the real backend behind HTTP, for browser tests and pnpm dev:web
-e2e/            browser tests against the demo mailbox and the pretend Google
+  zsm-devserver the real backend behind HTTP, for pnpm dev:web
 ```
 
 ## Contributing

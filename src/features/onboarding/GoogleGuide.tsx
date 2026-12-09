@@ -290,8 +290,10 @@ function Hand({ onSaved }: { onSaved: () => void }) {
             read mail without it.
           </li>
           <li>
-            While the app is in “Testing”, Google asks you to sign in again about once a week.
-            ZSortMail shows a “Link again” button when that happens.
+            While the project is in “Testing”, Google ends the sign-in after 7 days and ZSortMail
+            shows a “Link again” button. To stop that, open{' '}
+            <ExternalLink href={`${CONSOLE}/auth/audience`}>Audience</ExternalLink>, press{' '}
+            <b>Publish app</b> and confirm, then link again once.
           </li>
           <li>
             Stuck? <b>access_denied</b> means your address is missing from Test users (step 4).{' '}

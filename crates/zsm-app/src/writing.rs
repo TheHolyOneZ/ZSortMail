@@ -1,9 +1,10 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use serde::{Deserialize, Serialize};
 use zsm_core::store::drafts::{
-    ComposeSettings, Draft, DraftAttachment, DraftInput, DraftMode, MAX_EMAIL_BYTES, Nudge, RecipientSuggestion,
-    SendTicket,
+    ComposeSettings, Draft, DraftAttachment, DraftInput, DraftMode, ForwardFile, MAX_EMAIL_BYTES, Nudge,
+    RecipientSuggestion, SendTicket,
 };
 use zsm_core::store::ingest::Address;
 use zsm_core::store::notifications::NotificationKind;
@@ -12,6 +13,21 @@ use zsm_core::store::routines::{Routine, RoutineInput, RoutineRun, RunOutcome, R
 use crate::core::Core;
 use crate::error::{Error, Result};
 use crate::notify::Reminder;
+
+const TOO_BIG: &str = "Gmail accepts up to 25 MB of files in one email";
+const NOWHERE: &str = "There is nowhere to keep files for a draft";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct LeftOut {
+    pub filename: String,
+    pub reason: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct Prefilled {
+    pub draft: Draft,
+    pub left_out: Vec<LeftOut>,
+}
 
 fn invalid(text: &str) -> Error {
     Error::Store(zsm_core::Error::Invalid(text.into()))
@@ -45,16 +61,37 @@ fn clean_mime(mime: &str) -> String {
     if ok { mime.to_ascii_lowercase() } else { "application/octet-stream".into() }
 }
 
-fn free_name(dir: &Path, name: &str) -> PathBuf {
-    let first = dir.join(name);
-    if !first.exists() {
-        return first;
+fn write_file(dir: &Path, name: &str, taken: &[String], data: &[u8]) -> Result<(PathBuf, String)> {
+    std::fs::create_dir_all(dir)?;
+    let shown =
+        (1..).map(|n| numbered(name, n)).find(|label| !taken.contains(label)).unwrap_or_else(|| name.to_string());
+    let path = (1..).map(|n| dir.join(numbered(name, n))).find(|p| !p.exists()).unwrap_or_else(|| dir.join(&shown));
+    std::fs::write(&path, data)?;
+    Ok((path, shown))
+}
+
+fn shown_name(file: &ForwardFile) -> String {
+    let named = !file.filename.trim().is_empty() && file.filename != "attachment";
+    if named || !file.mime.starts_with("image/") {
+        return file.filename.clone();
     }
-    let (stem, ext) = match name.rsplit_once('.') {
-        Some((s, e)) => (s.to_string(), format!(".{e}")),
-        None => (name.to_string(), String::new()),
+    let ext = match file.mime.trim_start_matches("image/") {
+        "jpeg" | "pjpeg" => "jpg",
+        "svg+xml" => "svg",
+        other if !other.is_empty() && other.chars().all(|c| c.is_ascii_alphanumeric()) => other,
+        _ => "img",
     };
-    (2..).map(|n| dir.join(format!("{stem} ({n}){ext}"))).find(|p| !p.exists()).unwrap_or_else(|| dir.join(name))
+    format!("picture.{ext}")
+}
+
+fn numbered(name: &str, n: u32) -> String {
+    if n < 2 {
+        return name.to_string();
+    }
+    match name.rsplit_once('.') {
+        Some((stem, ext)) => format!("{stem} ({n}).{ext}"),
+        None => format!("{name} ({n})"),
+    }
 }
 
 impl Core {
@@ -77,14 +114,72 @@ impl Core {
         Ok(draft)
     }
 
-    pub fn reply_draft(&self, conversation_id: i64, mode: DraftMode) -> Result<Draft> {
+    pub async fn reply_draft(
+        &self,
+        conversation_id: i64,
+        mode: DraftMode,
+        message_id: Option<i64>,
+    ) -> Result<Prefilled> {
         let now = self.now_ms();
         let draft = self.with_store(|s| {
-            let id = s.prefill_draft(conversation_id, mode, &self.timezone, now)?;
+            let id = s.prefill_draft(conversation_id, mode, message_id, &self.timezone, now)?;
             s.get_draft(id)?.ok_or(Error::Store(zsm_core::Error::NotFound("draft")))
         })?;
+        let mut left_out = Vec::new();
+        if mode == DraftMode::Forward && !draft.touched {
+            let files = self.with_store(|s| Ok(s.forwarded_files(draft.id)?))?;
+            for file in files {
+                if let Err(error) = self.carry_file(draft.id, &file).await {
+                    left_out.push(LeftOut { filename: shown_name(&file), reason: error.to_string() });
+                }
+            }
+        }
+        let draft =
+            self.with_store(|s| s.get_draft(draft.id)?.ok_or(Error::Store(zsm_core::Error::NotFound("draft"))))?;
         self.changed("drafts", vec![draft.id]);
-        Ok(draft)
+        Ok(Prefilled { draft, left_out })
+    }
+
+    async fn carry_file(&self, draft_id: i64, file: &ForwardFile) -> Result<()> {
+        let used = self.with_store(|s| {
+            Ok(s.get_draft(draft_id)?.map_or(0, |d| d.attachments.iter().map(|a| a.size).sum::<i64>()))
+        })?;
+        if used + file.size > MAX_EMAIL_BYTES {
+            return Err(invalid(TOO_BIG));
+        }
+        self.prepare_attachment(file.attachment_id).await?;
+        let record = self
+            .with_store(|s| Ok(s.attachment(file.attachment_id)?))?
+            .ok_or(Error::Store(zsm_core::Error::NotFound("file")))?;
+        let (mime, bytes) =
+            self.attachment_bytes(&record).ok_or_else(|| invalid("That file has not been downloaded yet"))?;
+        let dir = self.draft_dir(draft_id).ok_or_else(|| invalid(NOWHERE))?;
+        let len = i64::try_from(bytes.len()).unwrap_or(i64::MAX);
+        self.with_store(|s| {
+            if s.carried(draft_id, file.attachment_id)? {
+                return Ok(());
+            }
+            let taken: Vec<String> = s
+                .get_draft(draft_id)?
+                .ok_or(Error::Store(zsm_core::Error::NotFound("draft")))?
+                .attachments
+                .into_iter()
+                .map(|a| a.filename)
+                .collect();
+            let (path, shown) = write_file(&dir, &safe_filename(&shown_name(file)), &taken, &bytes)?;
+            let added = s.attach_forwarded(
+                draft_id,
+                file.attachment_id,
+                &shown,
+                &clean_mime(&mime),
+                len,
+                &path.to_string_lossy(),
+            );
+            if added.is_err() {
+                let _ = std::fs::remove_file(&path);
+            }
+            added.map(|_| ()).map_err(Error::Store)
+        })
     }
 
     pub fn save_draft(&self, input: &DraftInput) -> Result<i64> {
@@ -119,23 +214,19 @@ impl Core {
     }
 
     pub fn add_draft_file(&self, draft_id: i64, filename: &str, mime: &str, data: &[u8]) -> Result<DraftAttachment> {
-        let dir = self.draft_dir(draft_id).ok_or_else(|| invalid("There is nowhere to keep files for a draft"))?;
-        if i64::try_from(data.len()).unwrap_or(i64::MAX) > MAX_EMAIL_BYTES {
-            return Err(invalid("Gmail accepts up to 25 MB of files in one email"));
+        let dir = self.draft_dir(draft_id).ok_or_else(|| invalid(NOWHERE))?;
+        let size = i64::try_from(data.len()).unwrap_or(i64::MAX);
+        if size > MAX_EMAIL_BYTES {
+            return Err(invalid(TOO_BIG));
         }
-        std::fs::create_dir_all(&dir)?;
-        let name = safe_filename(filename);
-        let path = free_name(&dir, &name);
-        let shown = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or(name);
-        std::fs::write(&path, data)?;
+        let taken: Vec<String> = self.with_store(|s| {
+            Ok(s.get_draft(draft_id)?
+                .map(|d| d.attachments.into_iter().map(|a| a.filename).collect())
+                .unwrap_or_default())
+        })?;
+        let (path, shown) = write_file(&dir, &safe_filename(filename), &taken, data)?;
         let added = self.with_store(|s| {
-            Ok(s.add_draft_attachment(
-                draft_id,
-                &shown,
-                &clean_mime(mime),
-                i64::try_from(data.len()).unwrap_or(i64::MAX),
-                &path.to_string_lossy(),
-            )?)
+            Ok(s.add_draft_attachment(draft_id, &shown, &clean_mime(mime), size, &path.to_string_lossy())?)
         });
         if added.is_err() {
             let _ = std::fs::remove_file(&path);
@@ -532,6 +623,110 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    #[tokio::test]
+    async fn a_forward_of_a_sent_message_takes_its_files_along() {
+        let (core, _, _, dir) = core();
+        let sent = write(&core, "files@elsewhere.example", "Report", "<p>Attached.</p>");
+        core.add_draft_file(sent.id, "report.pdf", "application/pdf", b"%PDF-report").unwrap();
+        let ticket = core.send_draft(sent.id).unwrap();
+
+        let fwd = core.reply_draft(ticket.conversation_id, DraftMode::Forward, None).await.unwrap();
+        assert!(fwd.left_out.is_empty(), "{:?}", fwd.left_out);
+        assert_eq!(fwd.draft.subject, "Fwd: Report");
+        assert_eq!(
+            fwd.draft.attachments.iter().map(|a| (a.filename.as_str(), a.size)).collect::<Vec<_>>(),
+            [("report.pdf", 11)]
+        );
+        assert!(!fwd.draft.touched, "a forward nobody wrote in is still thrown away");
+        let path = |sql: &str, id: i64| -> PathBuf {
+            core.shared_store().lock().conn().query_row(sql, [id], |r| r.get::<_, String>(0)).unwrap().into()
+        };
+        let copy = path("SELECT path FROM draft_attachments WHERE draft_id = ?1", fwd.draft.id);
+        let original = path("SELECT cache_path FROM attachments WHERE message_id = ?1", ticket.message_id);
+        assert_ne!(copy, original, "the forward has its own copy");
+        assert_eq!(std::fs::read(&copy).unwrap(), b"%PDF-report");
+
+        let again = core.reply_draft(ticket.conversation_id, DraftMode::Forward, None).await.unwrap();
+        assert_eq!(again.draft.id, fwd.draft.id);
+        assert_eq!(again.draft.attachments.len(), 1, "opening the forward again does not add the file twice");
+        let reply = core.reply_draft(ticket.conversation_id, DraftMode::Reply, None).await.unwrap();
+        assert!(reply.draft.attachments.is_empty(), "a reply does not take the files");
+
+        core.delete_draft(fwd.draft.id).unwrap();
+        assert!(!copy.exists());
+        assert_eq!(std::fs::read(&original).unwrap(), b"%PDF-report", "the sent message keeps its file");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn a_forward_can_pick_an_older_message_and_takes_the_pictures_in_its_text_as_files() {
+        use zsm_core::store::ingest::{HeaderFacts, IncomingAttachment, IncomingMessage, IngestContext};
+
+        let (core, _, _, dir) = core();
+        let message = |id: &str, text: &str, at: i64, attachments: Vec<IncomingAttachment>| IncomingMessage {
+            provider_id: id.into(),
+            thread_id: "thread-site-photos".into(),
+            rfc_message_id: None,
+            in_reply_to: None,
+            from: Address::new("alice@team.example", Some("Alice")),
+            to: vec![Address::new("you@zsortmail.demo", None)],
+            cc: vec![],
+            bcc: vec![],
+            subject: "Site photos".into(),
+            sent_at: at,
+            snippet: None,
+            text: Some(text.into()),
+            html: None,
+            attachments,
+            labels: vec!["INBOX".into()],
+            unread: false,
+            starred: false,
+            headers: HeaderFacts::default(),
+            size_bytes: None,
+        };
+        let picture = |name: &str| IncomingAttachment {
+            provider_id: None,
+            filename: name.into(),
+            mime: "image/jpeg".into(),
+            size: 64,
+            content_id: Some(format!("{name}-{}@cid", rand_id())),
+            inline: true,
+        };
+        let (older, newer) = {
+            let store = core.shared_store();
+            let mut store = store.lock();
+            let account = store.default_account().unwrap();
+            let ctx = IngestContext {
+                account_id: account,
+                self_addresses: vec!["you@zsortmail.demo".into()],
+                screener: false,
+                automation: false,
+            };
+            let older =
+                message("pics-1", "Here they are.", NOW - HOUR, vec![picture("attachment"), picture("attachment")]);
+            let older = store.ingest(&ctx, &older, NOW).unwrap();
+            let newer = store.ingest(&ctx, &message("pics-2", "Did they arrive?", NOW, vec![]), NOW).unwrap();
+            (older, newer)
+        };
+        assert_eq!(older.conversation_id, newer.conversation_id);
+
+        let newest = core.reply_draft(newer.conversation_id, DraftMode::Forward, None).await.unwrap();
+        assert!(newest.draft.attachments.is_empty(), "the newest message has no files");
+        let fwd = core.reply_draft(older.conversation_id, DraftMode::Forward, Some(older.message_id)).await.unwrap();
+        assert_ne!(fwd.draft.id, newest.draft.id);
+        assert!(fwd.left_out.is_empty(), "{:?}", fwd.left_out);
+        assert!(fwd.draft.body_html.contains("Here they are.") && !fwd.draft.body_html.contains("Did they arrive?"));
+        assert_eq!(
+            fwd.draft.attachments.iter().map(|a| a.filename.as_str()).collect::<Vec<_>>(),
+            ["picture.jpg", "picture (2).jpg"],
+            "pictures without a name get one, and two of them stay apart"
+        );
+        let again = core.reply_draft(older.conversation_id, DraftMode::Forward, Some(older.message_id)).await.unwrap();
+        assert_eq!((again.draft.id, again.draft.attachments.len()), (fwd.draft.id, 2));
+        assert!(core.reply_draft(older.conversation_id, DraftMode::Forward, Some(i64::MAX)).await.is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn a_scheduled_email_goes_out_when_its_time_comes_and_not_before() {
         let (core, events, clock, _) = core();
@@ -680,8 +875,16 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("plan.pdf"), b"1").unwrap();
         std::fs::write(dir.join("plan (2).pdf"), b"2").unwrap();
-        assert_eq!(free_name(&dir, "plan.pdf"), dir.join("plan (3).pdf"));
-        assert_eq!(free_name(&dir, "other.pdf"), dir.join("other.pdf"));
+        let (path, shown) = write_file(&dir, "plan.pdf", &[], b"3").unwrap();
+        assert_eq!(
+            (path, shown.as_str()),
+            (dir.join("plan (3).pdf"), "plan.pdf"),
+            "a leftover file does not rename it"
+        );
+        let (path, shown) = write_file(&dir, "plan.pdf", &["plan.pdf".into()], b"4").unwrap();
+        assert_eq!((path, shown.as_str()), (dir.join("plan (4).pdf"), "plan (2).pdf"), "two in one draft stay apart");
+        let (path, shown) = write_file(&dir, "other", &[], b"5").unwrap();
+        assert_eq!((path, shown.as_str()), (dir.join("other"), "other"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

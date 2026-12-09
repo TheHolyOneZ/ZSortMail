@@ -312,8 +312,12 @@ mod tests {
 
     fn core_with(list_unsubscribe: &str, post: Option<&str>) -> (std::sync::Arc<Core>, i64) {
         use zsm_core::store::ingest::{HeaderFacts, IncomingMessage, IngestContext};
-        let core =
-            Core::new(crate::CoreConfig { unsubscribe_allow_private: true, ..crate::CoreConfig::in_memory() }).unwrap();
+        let core = Core::new(crate::CoreConfig {
+            unsubscribe_allow_private: true,
+            clock: std::sync::Arc::new(zsm_core::clock::FixedClock::new(1_795_082_400_000)),
+            ..crate::CoreConfig::in_memory()
+        })
+        .unwrap();
         core.start_demo(0).unwrap();
         let message = IncomingMessage {
             provider_id: "list-1".into(),

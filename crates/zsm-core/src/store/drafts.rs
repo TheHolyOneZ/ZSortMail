@@ -50,6 +50,15 @@ pub struct DraftAttachment {
     pub size: i64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ForwardFile {
+    pub attachment_id: i64,
+    pub filename: String,
+    pub mime: String,
+    pub size: i64,
+    pub inline: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Draft {
@@ -273,15 +282,43 @@ impl Store {
         Ok(paths)
     }
 
-    pub fn prefill_draft(&mut self, conversation_id: i64, mode: DraftMode, tz: &TimeZone, now: i64) -> Result<i64> {
+    pub fn prefill_draft(
+        &mut self,
+        conversation_id: i64,
+        mode: DraftMode,
+        message_id: Option<i64>,
+        tz: &TimeZone,
+        now: i64,
+    ) -> Result<i64> {
         if mode == DraftMode::New {
             return Err(Error::Invalid("Pick Reply, Reply all or Forward".into()));
         }
+        let newest: i64 = self
+            .conn()
+            .query_row(
+                "SELECT id FROM messages WHERE conversation_id = ?1 ORDER BY sent_at DESC, id DESC LIMIT 1",
+                [conversation_id],
+                |r| r.get(0),
+            )
+            .map_err(|_| Error::NotFound("message"))?;
+        let source = match message_id {
+            Some(id) if mode == DraftMode::Forward => self
+                .conn()
+                .query_row(
+                    "SELECT id FROM messages WHERE id = ?1 AND conversation_id = ?2",
+                    params![id, conversation_id],
+                    |r| r.get(0),
+                )
+                .map_err(|_| Error::NotFound("message"))?,
+            _ => newest,
+        };
         let existing: Option<i64> = self
             .conn()
             .query_row(
-                "SELECT id FROM drafts WHERE conversation_id = ?1 AND mode = ?2 AND routine_id IS NULL ORDER BY id DESC LIMIT 1",
-                params![conversation_id, mode.as_str()],
+                "SELECT id FROM drafts WHERE conversation_id = ?1 AND mode = ?2 AND routine_id IS NULL
+                   AND (?2 <> 'forward' OR in_reply_to_message_id = ?3 OR (in_reply_to_message_id IS NULL AND ?3 = ?4))
+                 ORDER BY id DESC LIMIT 1",
+                params![conversation_id, mode.as_str(), source, newest],
                 |r| r.get(0),
             )
             .optional()?;
@@ -302,9 +339,8 @@ impl Store {
         let (last_id, from_me, from, to_json_text, cc_json_text, sent_at): (i64, bool, String, String, String, i64) =
             self.conn()
                 .query_row(
-                    "SELECT id, is_from_me, from_address, to_addresses, cc_addresses, sent_at FROM messages
-                 WHERE conversation_id = ?1 ORDER BY sent_at DESC, id DESC LIMIT 1",
-                    [conversation_id],
+                    "SELECT id, is_from_me, from_address, to_addresses, cc_addresses, sent_at FROM messages WHERE id = ?1",
+                    [source],
                     |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
                 )
                 .map_err(|_| Error::NotFound("message"))?;
@@ -369,7 +405,11 @@ impl Store {
             DraftMode::Forward => prefixed(&subject, "Fwd:"),
             _ => reply_subject(&subject),
         };
-        self.insert_draft(account_id, Some(conversation_id), mode, &to, &cc, &subject, &body, now)
+        let id = self.insert_draft(account_id, Some(conversation_id), mode, &to, &cc, &subject, &body, now)?;
+        if mode == DraftMode::Forward {
+            self.conn().execute("UPDATE drafts SET in_reply_to_message_id = ?2 WHERE id = ?1", params![id, last_id])?;
+        }
+        Ok(id)
     }
 
     pub fn save_draft(&mut self, input: &DraftInput, now: i64) -> Result<i64> {
@@ -477,6 +517,64 @@ impl Store {
         size: i64,
         path: &str,
     ) -> Result<DraftAttachment> {
+        let added = self.insert_draft_file(draft_id, None, filename, mime, size, path)?;
+        self.conn().execute("UPDATE drafts SET touched = 1 WHERE id = ?1", [draft_id])?;
+        Ok(added)
+    }
+
+    pub fn forwarded_files(&self, draft_id: i64) -> Result<Vec<ForwardFile>> {
+        let mut stmt = self.conn().prepare_cached(
+            "SELECT a.id, a.filename, a.mime_type, a.size_bytes, a.inline FROM drafts d
+             JOIN attachments a ON a.message_id = d.in_reply_to_message_id
+             WHERE d.id = ?1 AND d.mode = 'forward'
+               AND NOT EXISTS (SELECT 1 FROM draft_attachments x WHERE x.draft_id = d.id AND x.source_id = a.id)
+             ORDER BY a.inline, a.id",
+        )?;
+        let rows = stmt.query_map([draft_id], |r| {
+            Ok(ForwardFile {
+                attachment_id: r.get(0)?,
+                filename: r.get(1)?,
+                mime: r.get(2)?,
+                size: r.get(3)?,
+                inline: r.get(4)?,
+            })
+        })?;
+        Ok(rows.collect::<std::result::Result<_, _>>()?)
+    }
+
+    pub fn carried(&self, draft_id: i64, attachment_id: i64) -> Result<bool> {
+        Ok(self
+            .conn()
+            .query_row(
+                "SELECT 1 FROM draft_attachments WHERE draft_id = ?1 AND source_id = ?2",
+                params![draft_id, attachment_id],
+                |_| Ok(()),
+            )
+            .optional()?
+            .is_some())
+    }
+
+    pub fn attach_forwarded(
+        &mut self,
+        draft_id: i64,
+        attachment_id: i64,
+        filename: &str,
+        mime: &str,
+        size: i64,
+        path: &str,
+    ) -> Result<DraftAttachment> {
+        self.insert_draft_file(draft_id, Some(attachment_id), filename, mime, size, path)
+    }
+
+    fn insert_draft_file(
+        &mut self,
+        draft_id: i64,
+        source: Option<i64>,
+        filename: &str,
+        mime: &str,
+        size: i64,
+        path: &str,
+    ) -> Result<DraftAttachment> {
         self.conn()
             .query_row("SELECT 1 FROM drafts WHERE id = ?1", [draft_id], |_| Ok(()))
             .optional()?
@@ -490,11 +588,11 @@ impl Store {
             return Err(Error::Invalid("Gmail accepts up to 25 MB of files in one email".into()));
         }
         self.conn().execute(
-            "INSERT INTO draft_attachments (draft_id, filename, mime_type, size_bytes, path) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![draft_id, filename, mime, size, path],
+            "INSERT INTO draft_attachments (draft_id, filename, mime_type, size_bytes, path, source_id)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![draft_id, filename, mime, size, path, source],
         )?;
         let id = self.conn().last_insert_rowid();
-        self.conn().execute("UPDATE drafts SET touched = 1 WHERE id = ?1", [draft_id])?;
         Ok(DraftAttachment { id, filename: filename.into(), mime_type: mime.into(), size })
     }
 
@@ -1103,13 +1201,13 @@ mod tests {
         let convo =
             store.list_conversations(maya).unwrap().into_iter().find(|c| c.subject == "Coffee Thursday?").unwrap();
         let before = convo.message_count;
-        let id = store.prefill_draft(convo.id, DraftMode::Reply, &TimeZone::UTC, NOW).unwrap();
+        let id = store.prefill_draft(convo.id, DraftMode::Reply, None, &TimeZone::UTC, NOW).unwrap();
         let draft = store.get_draft(id).unwrap().unwrap();
         assert_eq!(draft.subject, "Re: Coffee Thursday?");
         assert_eq!(draft.to[0].email, "maya.okafor@northwind.example");
         assert!(draft.body_html.contains("<blockquote>") && draft.body_html.contains("wrote:"), "{}", draft.body_html);
         assert_eq!(
-            store.prefill_draft(convo.id, DraftMode::Reply, &TimeZone::UTC, NOW).unwrap(),
+            store.prefill_draft(convo.id, DraftMode::Reply, None, &TimeZone::UTC, NOW).unwrap(),
             id,
             "asking again resumes it"
         );
@@ -1146,16 +1244,16 @@ mod tests {
         group.cc = vec![a("carol@team.example"), a("you@zsortmail.demo")];
         let out = arrive(&mut store, &group, false);
 
-        let all = store.prefill_draft(out.conversation_id, DraftMode::ReplyAll, &TimeZone::UTC, NOW).unwrap();
+        let all = store.prefill_draft(out.conversation_id, DraftMode::ReplyAll, None, &TimeZone::UTC, NOW).unwrap();
         let draft = store.get_draft(all).unwrap().unwrap();
         let emails = |l: &[Address]| l.iter().map(|x| x.email.clone()).collect::<Vec<_>>();
         assert_eq!(emails(&draft.to), ["alice@team.example", "bob@team.example"]);
         assert_eq!(emails(&draft.cc), ["carol@team.example"]);
 
-        let one = store.prefill_draft(out.conversation_id, DraftMode::Reply, &TimeZone::UTC, NOW).unwrap();
+        let one = store.prefill_draft(out.conversation_id, DraftMode::Reply, None, &TimeZone::UTC, NOW).unwrap();
         assert_eq!(emails(&store.get_draft(one).unwrap().unwrap().to), ["alice@team.example"]);
 
-        let fwd = store.prefill_draft(out.conversation_id, DraftMode::Forward, &TimeZone::UTC, NOW).unwrap();
+        let fwd = store.prefill_draft(out.conversation_id, DraftMode::Forward, None, &TimeZone::UTC, NOW).unwrap();
         let draft = store.get_draft(fwd).unwrap().unwrap();
         assert_eq!(draft.subject, "Fwd: Offsite plan");
         assert!(draft.to.is_empty() && draft.cc.is_empty());
@@ -1165,7 +1263,70 @@ mod tests {
             draft.body_html
         );
         assert!(draft.body_html.contains("alice@team.example"), "the original sender is named");
-        assert!(store.prefill_draft(out.conversation_id, DraftMode::New, &TimeZone::UTC, NOW).is_err());
+        assert!(store.prefill_draft(out.conversation_id, DraftMode::New, None, &TimeZone::UTC, NOW).is_err());
+    }
+
+    #[test]
+    fn a_forward_takes_the_files_and_pictures_of_the_message_it_forwards() {
+        let mut store = demo();
+        let file = |name: &str, inline: bool| IncomingAttachment {
+            provider_id: Some(format!("att-{name}")),
+            filename: name.into(),
+            mime: if inline { "image/png".into() } else { "application/pdf".into() },
+            size: 2048,
+            content_id: inline.then(|| format!("<{name}>")),
+            inline,
+        };
+        let mut older = incoming("fw1", "alice@team.example", "Contract", "First draft attached.");
+        older.attachments = vec![file("draft-1.pdf", false)];
+        older.sent_at = NOW - 2 * DAY_MS;
+        let first = arrive(&mut store, &older, false);
+        let mut newer = incoming("fw2", "alice@team.example", "Contract", "Signed copy attached.");
+        newer.thread_id = older.thread_id.clone();
+        newer.sent_at = NOW - DAY_MS;
+        newer.attachments = vec![file("logo.png", true), file("signed.pdf", false)];
+        let out = arrive(&mut store, &newer, false);
+        assert_eq!(out.conversation_id, first.conversation_id);
+        let convo = out.conversation_id;
+        let names = |files: Vec<ForwardFile>| files.into_iter().map(|f| (f.filename, f.inline)).collect::<Vec<_>>();
+
+        let fwd = store.prefill_draft(convo, DraftMode::Forward, None, &TimeZone::UTC, NOW).unwrap();
+        assert_eq!(
+            names(store.forwarded_files(fwd).unwrap()),
+            [("signed.pdf".to_string(), false), ("logo.png".to_string(), true)],
+            "the newest message, its files first and the pictures in its text after them"
+        );
+        assert_eq!(
+            store.prefill_draft(convo, DraftMode::Forward, Some(out.message_id), &TimeZone::UTC, NOW).unwrap(),
+            fwd,
+            "forwarding the newest message by name opens the same forward"
+        );
+
+        let old = store.prefill_draft(convo, DraftMode::Forward, Some(first.message_id), &TimeZone::UTC, NOW).unwrap();
+        assert_ne!(old, fwd, "an older message gets a forward of its own");
+        let draft = store.get_draft(old).unwrap().unwrap();
+        assert!(draft.body_html.contains("First draft attached.") && !draft.body_html.contains("Signed copy"));
+        let files = store.forwarded_files(old).unwrap();
+        assert_eq!(names(files.clone()), [("draft-1.pdf".to_string(), false)]);
+
+        store
+            .attach_forwarded(old, files[0].attachment_id, "draft-1.pdf", "application/pdf", 2048, "/tmp/x.pdf")
+            .unwrap();
+        assert!(store.carried(old, files[0].attachment_id).unwrap());
+        assert!(store.forwarded_files(old).unwrap().is_empty(), "a file already carried is not offered again");
+        assert!(!store.get_draft(old).unwrap().unwrap().touched, "a forward nobody wrote in is still thrown away");
+        assert!(
+            store.attach_forwarded(old, 0, "huge.bin", "application/octet-stream", MAX_EMAIL_BYTES, "/tmp/y").is_err(),
+            "the 25 MB limit holds for forwarded files too"
+        );
+
+        let other = arrive(&mut store, &incoming("fw3", "bob@team.example", "Other", "Hi"), false);
+        assert!(
+            store.prefill_draft(convo, DraftMode::Forward, Some(other.message_id), &TimeZone::UTC, NOW).is_err(),
+            "a message from another conversation is refused"
+        );
+        let reply = store.prefill_draft(convo, DraftMode::Reply, None, &TimeZone::UTC, NOW).unwrap();
+        assert!(store.forwarded_files(reply).unwrap().is_empty(), "a reply takes no files");
     }
 
     #[test]

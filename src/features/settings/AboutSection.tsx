@@ -99,9 +99,9 @@ export function AboutSection() {
           unless you tick Delete the application data.
         </Fact>
         <Fact name="Asked to link Gmail again?">
-          While your Google project is in Testing, Google signs you out about once a week, whether
-          or not you updated. Setting the project to In production in the Google Cloud console
-          should stop that.
+          While your Google project is in Testing, Google ends the sign-in after 7 days, whether or
+          not you updated. In the Google Cloud console open Audience, press Publish app and confirm,
+          then link again once.
         </Fact>
       </dl>
     </>
