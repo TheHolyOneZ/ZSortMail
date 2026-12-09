@@ -10,6 +10,7 @@ Forwarding, the Mail list and the Gmail sign-in, from the sixth round of issues.
 - A file you attach keeps its own name. It could get " (2)" added when the message you had sent just before had a file with the same name.
 - Mail list: the Archive, snooze and trash buttons no longer cover the time on rows that have no preview line, like "Yesterday" on a message with only a file. Every row now has the same height. (#13)
 - When Google ends the sign-in after 7 days, the banner says why: the Google project is still in Testing. It points to Publish app on the Audience page of the Google Cloud console, and Settings, About and the Google setup guide say the same. (#19)
+- macOS: there is no Intel Mac (x64) dmg in this release. GitHub did not give the Intel build a machine to run on, so it was cancelled. The Apple silicon dmg, Windows and Linux builds are there. Intel Mac users can keep using 0.1.5.
 - Version 0.1.6.
 
 ## 0.1.5
