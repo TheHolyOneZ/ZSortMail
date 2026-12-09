@@ -310,6 +310,11 @@ test('when Google ends the sign-in every screen says so, and Link again fixes it
   await expect(banner).toBeVisible({ timeout: 20_000 });
   await expect(banner).toContainText('you@gmail.example');
   await expect(banner).toContainText('Your Google sign-in has expired');
+  await expect(banner).toContainText('Publish app');
+  await expect(banner.getByRole('link', { name: 'Open Audience' })).toHaveAttribute(
+    'href',
+    'https://console.cloud.google.com/auth/audience',
+  );
   await expect(banner.getByRole('button', { name: 'Link again' })).toBeVisible();
   await page.screenshot({ path: 'test-results/screens/sync-banner.png' });
 

@@ -65,7 +65,7 @@ export const commands = {
 	getComposeSettings: (options?: InvokeOptions) => __TAURI_INVOKE<ComposeSettings>("get_compose_settings", undefined, options),
 	saveComposeSettings: (settings: ComposeSettings, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_compose_settings", { settings }, options),
 	newDraft: (to: Address[], options?: InvokeOptions) => __TAURI_INVOKE<Draft>("new_draft", { to }, options),
-	replyDraft: (conversationId: number, mode: DraftMode, options?: InvokeOptions) => __TAURI_INVOKE<Draft>("reply_draft", { conversationId, mode }, options),
+	replyDraft: (conversationId: number, mode: DraftMode, messageId: number | null, options?: InvokeOptions) => __TAURI_INVOKE<Prefilled>("reply_draft", { conversationId, mode, messageId }, options),
 	saveDraft: (input: DraftInput, options?: InvokeOptions) => __TAURI_INVOKE<number>("save_draft", { input }, options),
 	getDraft: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<Draft | null>("get_draft", { id }, options),
 	listDrafts: (options?: InvokeOptions) => __TAURI_INVOKE<Draft[]>("list_drafts", undefined, options),
@@ -349,6 +349,11 @@ export type InboxPage = {
 	counts: number[],
 };
 
+export type LeftOut = {
+	filename: string,
+	reason: string,
+};
+
 export type LinkPhase = "waiting" | "linked" | "failed" | "cancelled";
 
 export type MailAddress = {
@@ -500,6 +505,11 @@ export type PersonSummary = {
 export type Pong = {
 	sent_at_us: number,
 	received_at_us: number,
+};
+
+export type Prefilled = {
+	draft: Draft,
+	left_out: LeftOut[],
 };
 
 export type QuietHours = {

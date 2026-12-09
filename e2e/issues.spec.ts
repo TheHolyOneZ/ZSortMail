@@ -510,3 +510,143 @@ test('Enter in the composer makes the next line, not a gap, and a message you se
   await takeBack(page);
   expect(errors).toEqual([]);
 });
+
+test('forwarding a message you sent with a file takes the file along, also from an older message', async ({
+  page,
+}) => {
+  const errors = watchForErrors(page);
+  await clearDrafts(page);
+  const maya = [{ email: 'maya.okafor@northwind.example', name: null }];
+  const draft = await ipc<{ id: number }>(page, 'new_draft', { to: maya });
+  await ipc(page, 'save_draft', {
+    input: {
+      id: draft.id,
+      to: maya,
+      cc: [],
+      bcc: [],
+      subject: 'Quote attached',
+      body_html: '<p>Here is the quote.</p>',
+      nudge_days: null,
+    },
+  });
+  await ipc(page, 'add_draft_file', {
+    draftId: draft.id,
+    filename: 'quote.pdf',
+    mime: 'application/pdf',
+    data: Buffer.from('%PDF-1.4 quote').toString('base64'),
+  });
+  const ticket = await ipc<{ person_id: number; conversation_id: number; message_id: number }>(
+    page,
+    'send_draft',
+    { id: draft.id },
+  );
+  await page.goto(url(`/people/${ticket.person_id}/c/${ticket.conversation_id}`));
+  await expect(page.getByRole('heading', { level: 2, name: 'Quote attached' })).toBeVisible();
+  await page
+    .getByRole('region', { name: 'Conversation', exact: true })
+    .click({ position: { x: 5, y: 5 } });
+
+  await page.keyboard.press('f');
+  const forward = page.getByRole('region', { name: 'Forward' });
+  await expect(forward.getByLabel('Subject')).toHaveValue('Fwd: Quote attached');
+  const files = forward.getByRole('list', { name: 'Files to send' });
+  await expect(files).toContainText('quote.pdf');
+  await expect(files).not.toContainText('(2)');
+  await page.screenshot({ path: 'test-results/screens/forward-files.png' });
+  await page.keyboard.press('Escape');
+  await expect(forward).toBeHidden();
+  expect(await ipc<unknown[]>(page, 'list_drafts')).toHaveLength(0);
+
+  const reply = await ipc<{ draft: { id: number; subject: string; body_html: string } }>(
+    page,
+    'reply_draft',
+    { conversationId: ticket.conversation_id, mode: 'reply', messageId: null },
+  );
+  await ipc(page, 'save_draft', {
+    input: {
+      id: reply.draft.id,
+      to: maya,
+      cc: [],
+      bcc: [],
+      subject: reply.draft.subject,
+      body_html: `<p>One more thing.</p>${reply.draft.body_html}`,
+      nudge_days: null,
+    },
+  });
+  const second = await ipc<{ message_id: number }>(page, 'send_draft', { id: reply.draft.id });
+  await page.reload();
+  const strand = page.getByRole('region', { name: 'Conversation', exact: true });
+  await expect(strand.getByText('One more thing.')).toBeVisible();
+  await strand.click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press('f');
+  await expect(forward.getByText('One more thing.')).toBeVisible();
+  await expect(forward.getByRole('list', { name: 'Files to send' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(forward).toBeHidden();
+
+  const folded = strand
+    .getByRole('button', { expanded: false })
+    .filter({ hasText: 'Here is the quote.' });
+  if ((await folded.count()) > 0) await folded.click();
+  await page.screenshot({ path: 'test-results/screens/forward-this-message.png' });
+  await strand.getByRole('button', { name: 'Forward this message' }).first().click();
+  await expect(forward.getByText('Here is the quote.')).toBeVisible();
+  await expect(forward.getByText('One more thing.')).toHaveCount(0);
+  await expect(forward.getByRole('list', { name: 'Files to send' })).toContainText('quote.pdf');
+  await page.keyboard.press('Escape');
+  await expect(forward).toBeHidden();
+  expect(await ipc<unknown[]>(page, 'list_drafts')).toHaveLength(0);
+
+  const backReply = await ipc<{ id: number }>(page, 'unsend', { messageId: second.message_id });
+  await ipc(page, 'delete_draft', { id: backReply.id });
+  const back = await ipc<{ id: number }>(page, 'unsend', { messageId: ticket.message_id });
+  await ipc(page, 'delete_draft', { id: back.id });
+  expect(errors).toEqual([]);
+});
+
+test('the row buttons stay below the time on a row with no preview line', async ({ page }) => {
+  const errors = watchForErrors(page);
+  await clearDrafts(page);
+  const maya = [{ email: 'maya.okafor@northwind.example', name: null }];
+  const draft = await ipc<{ id: number }>(page, 'new_draft', { to: maya });
+  await ipc(page, 'save_draft', {
+    input: {
+      id: draft.id,
+      to: maya,
+      cc: [],
+      bcc: [],
+      subject: 'Only a file',
+      body_html: '',
+      nudge_days: null,
+    },
+  });
+  await ipc(page, 'add_draft_file', {
+    draftId: draft.id,
+    filename: 'scan.pdf',
+    mime: 'application/pdf',
+    data: Buffer.from('%PDF-1.4 scan').toString('base64'),
+  });
+  const ticket = await ipc<{ message_id: number }>(page, 'send_draft', { id: draft.id });
+
+  await page.goto(url('/river'));
+  await page.getByRole('button', { name: /^Sent/ }).first().click();
+  const rows = page.getByRole('list', { name: 'Conversations' }).getByRole('listitem');
+  const short = rows.filter({ hasText: 'Only a file' });
+  const tall = rows.filter({ hasNotText: 'Only a file' }).first();
+  await expect(short).toBeVisible();
+  const shortBox = await short.boundingBox();
+  const tallBox = await tall.boundingBox();
+  expect(shortBox && tallBox && Math.round(shortBox.height)).toBe(Math.round(tallBox?.height ?? 0));
+
+  await short.hover();
+  const bar = short.getByRole('button', { name: 'Archive' }).locator('xpath=..');
+  await expect(bar).toHaveCSS('opacity', '1');
+  const time = await short.locator('.tabular').first().boundingBox();
+  const shown = await bar.boundingBox();
+  expect(time && shown && shown.y >= time.y + time.height - 1).toBe(true);
+  await page.screenshot({ path: 'test-results/screens/row-actions-short-row.png' });
+
+  const back = await ipc<{ id: number }>(page, 'unsend', { messageId: ticket.message_id });
+  await ipc(page, 'delete_draft', { id: back.id });
+  expect(errors).toEqual([]);
+});

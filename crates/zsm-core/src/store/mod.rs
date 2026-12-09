@@ -38,6 +38,7 @@ const MIGRATIONS: &[(&str, &str)] = &[
     ("0007_categories", include_str!("migrations/0007_categories.sql")),
     ("0008_bcc", include_str!("migrations/0008_bcc.sql")),
     ("0009_notification_mail", include_str!("migrations/0009_notification_mail.sql")),
+    ("0010_forward_files", include_str!("migrations/0010_forward_files.sql")),
 ];
 
 pub struct Store {

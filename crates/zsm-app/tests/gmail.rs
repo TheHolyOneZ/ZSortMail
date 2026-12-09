@@ -448,6 +448,64 @@ async fn a_written_email_with_a_file_and_a_hidden_recipient_reaches_gmail_once_t
 }
 
 #[tokio::test]
+async fn a_forward_downloads_the_files_of_the_message_and_sends_them_on() {
+    use zsm_core::store::drafts::{ComposeSettings, DraftInput, DraftMode};
+    use zsm_core::store::ingest::Address;
+
+    let rig = rig().await;
+    rig.fake.add_message(MessageSpec {
+        attachments: vec![AttachmentSpec {
+            filename: "Invoice.pdf".into(),
+            mime: "application/pdf".into(),
+            bytes: b"%PDF-1.4 invoice".to_vec(),
+            content_id: None,
+        }],
+        ..mail("Maya <maya@northwind.example>", "Invoice", "see attached", 1)
+    });
+    link(&rig).await;
+    let maya = eventually("maya", || people(&rig.core).into_iter().next()).await;
+    let convo = eventually("the conversation", || rig.core.conversations(maya.id).ok()?.into_iter().next()).await;
+    rig.core.save_compose_settings(&ComposeSettings { signature: String::new(), undo_seconds: 0 }).unwrap();
+
+    rig.fake.fail_next(
+        3,
+        Failure {
+            status: 503,
+            reason: "backendError".into(),
+            path_contains: Some("attachments".into()),
+            retry_after: None,
+        },
+    );
+    let offline = rig.core.reply_draft(convo.id, DraftMode::Forward, None).await.unwrap();
+    assert!(offline.draft.attachments.is_empty());
+    assert_eq!(offline.left_out.len(), 1, "the file that could not be fetched is named");
+    assert_eq!(offline.left_out[0].filename, "Invoice.pdf");
+
+    let fwd = rig.core.reply_draft(convo.id, DraftMode::Forward, None).await.unwrap();
+    assert_eq!(fwd.draft.id, offline.draft.id, "the same forward, tried again");
+    assert!(fwd.left_out.is_empty(), "{:?}", fwd.left_out);
+    assert_eq!(fwd.draft.attachments.iter().map(|a| a.filename.as_str()).collect::<Vec<_>>(), ["Invoice.pdf"]);
+
+    rig.core
+        .save_draft(&DraftInput {
+            id: fwd.draft.id,
+            to: vec![Address::new("dan@northwind.example", None)],
+            cc: vec![],
+            bcc: vec![],
+            subject: fwd.draft.subject.clone(),
+            body_html: fwd.draft.body_html.clone(),
+            nudge_days: None,
+        })
+        .unwrap();
+    rig.core.send_draft(fwd.draft.id).unwrap();
+    let sent =
+        eventually("the forward to be delivered", || (!rig.fake.sent().is_empty()).then(|| rig.fake.sent())).await;
+    let raw = String::from_utf8_lossy(&sent[0]).into_owned();
+    assert!(raw.contains("Subject: Fwd: Invoice"), "{raw}");
+    assert!(raw.contains("Invoice.pdf") && raw.contains("JVBERi0xLjQgaW52b2ljZQ=="), "the file goes with it");
+}
+
+#[tokio::test]
 async fn a_message_taken_back_inside_the_undo_window_never_reaches_gmail() {
     use zsm_core::store::drafts::DraftInput;
     use zsm_core::store::ingest::Address;

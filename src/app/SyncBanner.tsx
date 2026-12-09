@@ -1,6 +1,7 @@
 import { WarningCircle } from '@phosphor-icons/react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useAppState, useSyncStatus } from '@/lib/queries';
+import { ExternalLink } from '../features/onboarding/ExternalLink';
 import { LinkGmail } from '../features/onboarding/LinkGmail';
 
 export function SyncBanner() {
@@ -15,6 +16,7 @@ export function SyncBanner() {
     });
   const onAccounts = path === '/settings' || path === '/settings/accounts';
   if (stuck.length === 0 || onAccounts) return null;
+  const expired = stuck.some(({ message }) => message?.includes('sign-in has expired'));
   return (
     <div
       role="status"
@@ -51,6 +53,16 @@ export function SyncBanner() {
               Open Settings, Accounts
             </Link>
           </p>
+          {expired && (
+            <p className="mt-1 text-meta text-text-2">
+              Happens every week? Your Google project is still in Testing, and Google ends those
+              sign-ins after 7 days. On the Audience page press <b>Publish app</b>, then link again
+              once.{' '}
+              <ExternalLink href="https://console.cloud.google.com/auth/audience">
+                Open Audience
+              </ExternalLink>
+            </p>
+          )}
         </div>
         <LinkGmail tone="desk" label="Link again" />
       </div>

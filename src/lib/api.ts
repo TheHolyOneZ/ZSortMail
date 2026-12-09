@@ -36,6 +36,7 @@ import {
   type PersonEdit,
   type PersonFlags,
   type PersonSummary,
+  type Prefilled,
   type RecipientSuggestion,
   type Routine,
   type RoutineInput,
@@ -148,8 +149,11 @@ export const api = {
   saveComposeSettings: (settings: ComposeSettings): Promise<null> =>
     commands.saveComposeSettings(settings),
   newDraft: (to: Address[] = []): Promise<Draft> => commands.newDraft(to),
-  replyDraft: (conversationId: number, mode: DraftMode): Promise<Draft> =>
-    commands.replyDraft(conversationId, mode),
+  replyDraft: (
+    conversationId: number,
+    mode: DraftMode,
+    messageId: number | null = null,
+  ): Promise<Prefilled> => commands.replyDraft(conversationId, mode, messageId),
   saveDraft: (input: DraftInput): Promise<number> => commands.saveDraft(input),
   getDraft: (id: number): Promise<Draft | null> => commands.getDraft(id),
   listDrafts: (): Promise<Draft[]> => commands.listDrafts(),

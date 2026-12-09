@@ -6,7 +6,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Development only: serves the real Rust backend over HTTP so the UI can run in a browser and under Playwright"
+description = "Development only: serves the real Rust backend over HTTP so the UI can run in a browser"
 publish = false
 
 [dependencies]

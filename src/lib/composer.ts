@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { looksLikeEmail } from '@/lib/addresses';
 import { api } from '@/lib/api';
-import type { Address, Draft, DraftMode } from '@/lib/bindings';
-import { toastError } from '@/lib/toasts';
+import type { Address, Draft, DraftMode, LeftOut } from '@/lib/bindings';
+import { toastError, useToasts } from '@/lib/toasts';
 
 interface ComposerState {
   draftId: number | null;
@@ -101,13 +101,36 @@ export function textToHtml(text: string): string {
     .join('');
 }
 
+export function leftOutText(files: LeftOut[]): string {
+  const names = files.map((f) => f.filename).join(', ');
+  const reason = (files[0]?.reason ?? '').trim().replace(/\.?$/, '.');
+  return files.length === 1
+    ? `${names} could not be added to the forward. ${reason}`
+    : `${files.length} files could not be added to the forward: ${names}. ${reason}`;
+}
+
 export async function composeFor(
   conversationId: number,
   mode: DraftMode,
   typed = '',
+  messageId: number | null = null,
 ): Promise<void> {
+  let waiting = 0;
+  const slow =
+    mode === 'forward'
+      ? setTimeout(() => {
+          waiting = useToasts
+            .getState()
+            .push({ text: 'Getting the files to forward…', tone: 'info' }, 0);
+        }, 700)
+      : undefined;
   try {
-    const draft = await api.replyDraft(conversationId, mode);
+    const pending = api.replyDraft(conversationId, mode, messageId);
+    const { draft, left_out } = await pending.finally(() => {
+      clearTimeout(slow);
+      if (waiting) useToasts.getState().dismiss(waiting);
+    });
+    if (left_out.length > 0) toastError(leftOutText(left_out));
     if (typed.trim()) {
       await api.saveDraft({
         id: draft.id,

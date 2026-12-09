@@ -4,8 +4,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 use zsm_app::{
-    AppState, BulkAction, Core, DomainRule, Done, GoogleSetup, InboxPage, NotificationSettings, SavedWatch, SyncStatus,
-    TodayView, Unsubscribed,
+    AppState, BulkAction, Core, DomainRule, Done, GoogleSetup, InboxPage, NotificationSettings, Prefilled, SavedWatch,
+    SyncStatus, TodayView, Unsubscribed,
 };
 use zsm_core::dto::Category;
 use zsm_core::dto::{
@@ -385,8 +385,13 @@ pub async fn new_draft(core: Shared<'_>, to: Vec<Address>) -> Reply<Draft> {
 
 #[tauri::command]
 #[specta::specta]
-pub async fn reply_draft(core: Shared<'_>, conversation_id: i64, mode: DraftMode) -> Reply<Draft> {
-    Ok(core.reply_draft(conversation_id, mode)?)
+pub async fn reply_draft(
+    core: Shared<'_>,
+    conversation_id: i64,
+    mode: DraftMode,
+    message_id: Option<i64>,
+) -> Reply<Prefilled> {
+    Ok(core.reply_draft(conversation_id, mode, message_id).await?)
 }
 
 #[tauri::command]

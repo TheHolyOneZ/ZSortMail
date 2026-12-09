@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.6
+
+Forwarding, the Mail list and the Gmail sign-in, from the sixth round of issues.
+
+- Forward takes the files of the message along, as Gmail does. Before, a forward only had the text, so a mail you sent with a file went out again without it. Files that are not downloaded yet are fetched first, and if one cannot be fetched (no connection, or the account needs linking again) the forward still opens and a message names the file that is missing. (#25)
+- Pictures inside the text of a forwarded message come along too. The composer cannot show pictures inside the text yet, so they are added under the files, named picture.png and so on when they have no name, and you can take off the ones you do not want, like a logo. (#25)
+- Every message in a conversation has a Forward button next to Details, so you can forward an older message with its own files. F and the Forward menu still forward the newest message. (#25)
+- A file you attach keeps its own name. It could get " (2)" added when the message you had sent just before had a file with the same name.
+- Mail list: the Archive, snooze and trash buttons no longer cover the time on rows that have no preview line, like "Yesterday" on a message with only a file. Every row now has the same height. (#13)
+- When Google ends the sign-in after 7 days, the banner says why: the Google project is still in Testing. It points to Publish app on the Audience page of the Google Cloud console, and Settings, About and the Google setup guide say the same. (#19)
+- Version 0.1.6.
+
 ## 0.1.5
 
 Settings, themes, writing and sent mail, from the fifth round of issues.

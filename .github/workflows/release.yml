@@ -224,7 +224,7 @@ jobs:
 
             Windows: use the setup .exe (installs for you alone, no administrator) or the .msi. If SmartScreen says the publisher is unknown, press More info, then Run anyway.
 
-            macOS: open the .dmg and drag ZSortMail to Applications. It is built for Apple silicon only; there is no Intel Mac build in this release. If Gatekeeper refuses it, right-click the app and choose Open, or run `xattr -dr com.apple.quarantine /Applications/ZSortMail.app` once.
+            macOS: open the .dmg that matches your Mac (aarch64 for Apple silicon, x64 for Intel) and drag ZSortMail to Applications. If Gatekeeper refuses it, right-click the app and choose Open, or run `xattr -dr com.apple.quarantine /Applications/ZSortMail.app` once.
 
             Linux: the .deb is for Debian, Ubuntu and Mint, the .rpm for Fedora and openSUSE, and the .AppImage runs anywhere after `chmod +x`.
 
