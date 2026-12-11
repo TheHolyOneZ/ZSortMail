@@ -111,7 +111,7 @@ async fn approve(url: &str) {
 
 async fn link(rig: &Rig) {
     rig.core.save_google_client("test-client.apps.example", "test-secret").unwrap();
-    let url = rig.core.begin_gmail_link().await.unwrap();
+    let url = rig.core.begin_gmail_link(None).await.unwrap();
     approve(&url).await;
     eventually("the account to be linked", || rig.core.app_state().unwrap().accounts.first().cloned()).await;
 }
@@ -244,7 +244,7 @@ async fn a_revoked_sign_in_is_reported_and_unlinking_removes_everything_local() 
 #[tokio::test]
 async fn linking_explains_what_is_missing_and_can_be_cancelled() {
     let rig = rig().await;
-    let error = rig.core.begin_gmail_link().await.unwrap_err();
+    let error = rig.core.begin_gmail_link(None).await.unwrap_err();
     assert!(error.to_string().contains("needs a Google client"), "{error}");
     assert!(!rig.core.google_setup().unwrap().configured);
 
@@ -255,7 +255,7 @@ async fn linking_explains_what_is_missing_and_can_be_cancelled() {
     assert!(setup.configured && !setup.built_in);
     assert_eq!(setup.client_id.as_deref(), Some("id.apps.example"));
 
-    let url = rig.core.begin_gmail_link().await.unwrap();
+    let url = rig.core.begin_gmail_link(None).await.unwrap();
     assert!(url.starts_with(&rig.fake.auth_url()));
     rig.core.cancel_gmail_link();
     let events = rig.events.0.lock().unwrap().clone();
@@ -614,12 +614,55 @@ async fn a_tag_becomes_a_gmail_label_only_when_mirroring_is_on_and_never_deletes
     assert!(rig.fake.user_label_names().iter().any(|n| n == "Taxes"));
 }
 
+fn linked_messages(rig: &Rig) -> Vec<String> {
+    rig.events
+        .0
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|e| match e {
+            CoreEvent::LinkState { phase: LinkPhase::Linked, message } => Some(message.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn adding_an_address_that_is_already_linked_says_so_and_link_again_names_the_account() {
+    let rig = rig().await;
+    link(&rig).await;
+    eventually("the first link to finish", || (linked_messages(&rig).len() == 1).then_some(())).await;
+    assert_eq!(linked_messages(&rig)[0], "me@example.com is linked.");
+
+    let url = rig.core.begin_gmail_link(None).await.unwrap();
+    let query: std::collections::HashMap<String, String> =
+        url::Url::parse(&url).unwrap().query_pairs().into_owned().collect();
+    assert_eq!(query["prompt"], "consent select_account", "adding asks Google to show the account list");
+    assert!(!query.contains_key("login_hint"));
+    approve(&url).await;
+    eventually("the second link to finish", || (linked_messages(&rig).len() == 2).then_some(())).await;
+    let message = &linked_messages(&rig)[1];
+    assert!(message.starts_with("me@example.com was already in ZSortMail"), "{message}");
+    assert!(message.contains("Use another account"), "{message}");
+    assert_eq!(rig.core.app_state().unwrap().accounts.len(), 1, "no second copy of the same mailbox");
+
+    let url = rig.core.begin_gmail_link(Some("me@example.com")).await.unwrap();
+    let query: std::collections::HashMap<String, String> =
+        url::Url::parse(&url).unwrap().query_pairs().into_owned().collect();
+    assert_eq!(query["login_hint"], "me@example.com");
+    assert_eq!(query["prompt"], "consent");
+    approve(&url).await;
+    eventually("the relink to finish", || (linked_messages(&rig).len() == 3).then_some(())).await;
+    assert_eq!(linked_messages(&rig)[2], "me@example.com is linked.");
+    assert_eq!(rig.core.app_state().unwrap().accounts.len(), 1);
+}
+
 #[tokio::test]
 async fn an_unticked_gmail_permission_is_explained_once_and_nothing_is_linked() {
     let rig = rig().await;
     rig.core.save_google_client("test-client.apps.example", "test-secret").unwrap();
     rig.fake.set_granted_scope("openid email");
-    let url = rig.core.begin_gmail_link().await.unwrap();
+    let url = rig.core.begin_gmail_link(None).await.unwrap();
     approve(&url).await;
     eventually("the link to fail", || {
         rig.events

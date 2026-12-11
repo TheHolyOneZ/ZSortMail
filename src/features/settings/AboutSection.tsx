@@ -101,7 +101,14 @@ export function AboutSection() {
         <Fact name="Asked to link Gmail again?">
           While your Google project is in Testing, Google ends the sign-in after 7 days, whether or
           not you updated. In the Google Cloud console open Audience, press Publish app and confirm,
-          then link again once.
+          then link again once. If Publish app stays greyed out, you can stay in Testing and press
+          Link again once a week.
+        </Fact>
+        <Fact name="Adding another Gmail address">
+          Press Add another Gmail account in Settings, Accounts. It uses the Google setup you
+          already made, so there is nothing to set up again. While your Google project is in
+          Testing, add the address under Test users on the Audience page first, or Google says
+          Access blocked.
         </Fact>
       </dl>
     </>

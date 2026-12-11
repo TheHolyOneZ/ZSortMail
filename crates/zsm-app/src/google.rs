@@ -106,13 +106,14 @@ impl Core {
         })
     }
 
-    pub async fn begin_gmail_link(&self) -> Result<String> {
+    pub async fn begin_gmail_link(&self, account: Option<&str>) -> Result<String> {
         let runtime = self
             .runtime
             .clone()
             .ok_or_else(|| Error::Store(zsm_core::Error::Invalid("Background work is not available here".into())))?;
         let client = self.oauth_client()?;
-        let pending = oauth::begin(&client).await?;
+        let pending = oauth::begin(&client, account).await?;
+        let adding = account.is_none_or(|a| a.trim().is_empty());
         let auth_url = pending.auth_url.clone();
 
         self.cancel_gmail_link();
@@ -129,9 +130,16 @@ impl Core {
                 Err(error) => Err(Error::Gmail(error)),
             };
             match outcome {
-                Ok(account) => core.emit(CoreEvent::LinkState {
+                Ok((account, known)) => core.emit(CoreEvent::LinkState {
                     phase: LinkPhase::Linked,
-                    message: format!("{} is linked.", account.email),
+                    message: if known && adding {
+                        format!(
+                            "{} was already in ZSortMail, so it was only signed in again. To add another address, choose it on Google's account screen, or Use another account.",
+                            account.email
+                        )
+                    } else {
+                        format!("{} is linked.", account.email)
+                    },
                 }),
                 Err(error) => {
                     let cancelled = error.to_string().contains("cancelled");
@@ -216,7 +224,11 @@ impl Core {
         }
     }
 
-    async fn complete_link(self: &Arc<Self>, http: &zsm_gmail::HttpClient, tokens: Tokens) -> Result<AccountInfo> {
+    async fn complete_link(
+        self: &Arc<Self>,
+        http: &zsm_gmail::HttpClient,
+        tokens: Tokens,
+    ) -> Result<(AccountInfo, bool)> {
         let client = GmailClient::new(
             http.clone(),
             self.google.gmail_base.clone(),
@@ -236,14 +248,15 @@ impl Core {
         let email = profile.email_address.to_lowercase();
         self.secrets.set(&email, &refresh)?;
         let now = self.now_ms();
-        let account = self.with_store(|s| {
+        let (account, known) = self.with_store(|s| {
+            let known = s.accounts()?.iter().any(|a| a.provider == "gmail" && a.email == email);
             let id = s.upsert_account("gmail", &email, None, now)?;
             s.set_setting(&format!("screener.{id}"), "1")?;
-            Ok(s.accounts()?.into_iter().find(|a| a.id == id).expect("the account just saved"))
+            Ok((s.accounts()?.into_iter().find(|a| a.id == id).expect("the account just saved"), known))
         })?;
         self.changed("*", Vec::new());
         self.spawn_syncer(&account);
-        Ok(account)
+        Ok((account, known))
     }
 
     pub fn unlink_account(&self, account_id: i64) -> Result<()> {

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.7
+
+Adding a second Gmail address, from the seventh round of issues.
+
+- Settings, Accounts: under Add another Gmail account a note says that every address uses the Google setup you already made, so there is nothing to set up again. While your Google project is in Testing, the new address goes under Test users on the Audience page first. Settings, About, the setup guide and the README say the same. (#26)
+- While ZSortMail waits for the Google sign-in, it explains Google's "Access blocked" page: the address is not a test user of your Google project yet. It links to the Audience page and to the sign-in page, so you can try again right after adding it. Before, the app just kept waiting. (#26)
+- Add another Gmail account asks Google to show its list of accounts, so you can pick another address or Use another account even when the browser is signed in to only one. If you pick an address that is already in ZSortMail, it says so instead of "is linked". (#26)
+- Link again asks Google for the account it belongs to, so the right address is already chosen.
+- When Google keeps Publish app greyed out, the banner, the setup guide and Settings, About now say you can stay in Testing and press Link again once a week. (#19)
+- Version 0.1.7.
+
 ## 0.1.6
 
 Forwarding, the Mail list and the Gmail sign-in, from the sixth round of issues.

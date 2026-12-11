@@ -84,8 +84,15 @@ pub struct PendingLink {
     client: OAuthClient,
 }
 
-pub async fn begin(client: &OAuthClient) -> Result<PendingLink> {
-    begin_with(client, SCOPES, true).await
+pub async fn begin(client: &OAuthClient, account: Option<&str>) -> Result<PendingLink> {
+    let mut pending = begin_with(client, SCOPES, true).await?;
+    let mut url = Url::parse(&pending.auth_url).map_err(|e| Error::Auth(format!("bad sign-in address: {e}")))?;
+    match account.map(str::trim).filter(|a| !a.is_empty()) {
+        Some(email) => url.query_pairs_mut().append_pair("prompt", "consent").append_pair("login_hint", email),
+        None => url.query_pairs_mut().append_pair("prompt", "consent select_account"),
+    };
+    pending.auth_url = url.into();
+    Ok(pending)
 }
 
 pub async fn begin_with(client: &OAuthClient, scope: &str, offline: bool) -> Result<PendingLink> {
@@ -105,7 +112,7 @@ pub async fn begin_with(client: &OAuthClient, scope: &str, offline: bool) -> Res
         .append_pair("code_challenge_method", "S256")
         .append_pair("state", &state);
     if offline {
-        url.query_pairs_mut().append_pair("access_type", "offline").append_pair("prompt", "consent");
+        url.query_pairs_mut().append_pair("access_type", "offline");
     }
     Ok(PendingLink { auth_url: url.into(), listener, verifier, state, redirect_uri, client: client.clone() })
 }
@@ -332,7 +339,7 @@ mod tests {
     #[tokio::test]
     async fn the_sign_in_address_carries_everything_google_requires() {
         let client = OAuthClient::google("id-123", "secret-456");
-        let pending = begin(&client).await.unwrap();
+        let pending = begin(&client, None).await.unwrap();
         let url = Url::parse(&pending.auth_url).unwrap();
         let q: std::collections::HashMap<_, _> = url.query_pairs().into_owned().collect();
         assert_eq!(url.host_str(), Some("accounts.google.com"));
@@ -341,10 +348,27 @@ mod tests {
         assert_eq!(q["code_challenge_method"], "S256");
         assert_eq!(q["code_challenge"], challenge_for(&pending.verifier));
         assert_eq!(q["access_type"], "offline");
-        assert_eq!(q["prompt"], "consent");
+        assert_eq!(q["prompt"], "consent select_account");
+        assert!(!q.contains_key("login_hint"));
         assert!(q["scope"].contains("gmail.modify") && q["scope"].contains("openid"));
         assert!(q["redirect_uri"].starts_with("http://127.0.0.1:"));
         assert!(!pending.auth_url.contains("secret-456"), "the client secret never goes in the browser address");
         assert!(!pending.auth_url.contains(&pending.verifier), "nor does the verifier");
+    }
+
+    #[tokio::test]
+    async fn linking_an_account_again_names_it_and_adding_one_asks_which() {
+        let client = OAuthClient::google("id-123", "secret-456");
+        let query = |pending: &PendingLink| -> std::collections::HashMap<String, String> {
+            Url::parse(&pending.auth_url).unwrap().query_pairs().into_owned().collect()
+        };
+        let again = query(&begin(&client, Some(" me@example.com ")).await.unwrap());
+        assert_eq!(again["login_hint"], "me@example.com");
+        assert_eq!(again["prompt"], "consent");
+        let adding = query(&begin(&client, Some("")).await.unwrap());
+        assert_eq!(adding["prompt"], "consent select_account");
+        assert!(!adding.contains_key("login_hint"));
+        let contacts = query(&begin_with(&client, CONTACTS_SCOPE, false).await.unwrap());
+        assert!(!contacts.contains_key("prompt") && !contacts.contains_key("access_type"));
     }
 }

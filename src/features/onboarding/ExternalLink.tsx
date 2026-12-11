@@ -4,7 +4,15 @@ import { api } from '@/lib/api';
 import { isTauri } from '@/lib/tauri';
 import { toastError } from '@/lib/toasts';
 
-export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+export function ExternalLink({
+  href,
+  children,
+  tone = 'desk',
+}: {
+  href: string;
+  children: ReactNode;
+  tone?: 'desk' | 'paper';
+}) {
   return (
     <a
       href={href}
@@ -15,7 +23,7 @@ export function ExternalLink({ href, children }: { href: string; children: React
         e.preventDefault();
         void api.openLink(href).catch(toastError);
       }}
-      className="inline-flex items-center gap-1 font-medium text-blue underline underline-offset-2"
+      className={`inline-flex items-center gap-1 font-medium underline underline-offset-2 ${tone === 'paper' ? 'text-paper-blue' : 'text-blue'}`}
     >
       {children}
       <ArrowSquareOut size={13} aria-hidden="true" />

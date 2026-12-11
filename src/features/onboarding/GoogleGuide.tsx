@@ -120,6 +120,10 @@ const STEPS: Step[] = [
             Under <b>Test users</b> press <b>Add users</b>, type the Gmail address you want to link,
             and <b>Save</b>.
           </li>
+          <li>
+            Want more than one Gmail address in ZSortMail? Add the others here too, now or later.
+            This setup is done once and covers all of them.
+          </li>
         </ol>
       </>
     ),
@@ -293,7 +297,8 @@ function Hand({ onSaved }: { onSaved: () => void }) {
             While the project is in “Testing”, Google ends the sign-in after 7 days and ZSortMail
             shows a “Link again” button. To stop that, open{' '}
             <ExternalLink href={`${CONSOLE}/auth/audience`}>Audience</ExternalLink>, press{' '}
-            <b>Publish app</b> and confirm, then link again once.
+            <b>Publish app</b> and confirm, then link again once. If Publish app stays greyed out,
+            you can stay in Testing and press Link again once a week.
           </li>
           <li>
             Stuck? <b>access_denied</b> means your address is missing from Test users (step 4).{' '}

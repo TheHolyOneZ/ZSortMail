@@ -33,7 +33,7 @@ async fn approve(auth_url: &str) {
 async fn signing_in_trades_the_browser_redirect_for_tokens_using_pkce() {
     let fake = FakeGoogle::start("me@example.com").await;
     let (_, now) = clock();
-    let pending = begin(&oauth_client(&fake)).await.unwrap();
+    let pending = begin(&oauth_client(&fake), None).await.unwrap();
     let auth_url = pending.auth_url.clone();
 
     let http = build_http();
@@ -52,7 +52,7 @@ async fn signing_in_trades_the_browser_redirect_for_tokens_using_pkce() {
 async fn a_stray_request_to_the_loopback_port_does_not_end_the_sign_in() {
     let fake = FakeGoogle::start("me@example.com").await;
     let (_, now) = clock();
-    let pending = begin(&oauth_client(&fake)).await.unwrap();
+    let pending = begin(&oauth_client(&fake), None).await.unwrap();
     let auth_url = pending.auth_url.clone();
     let port = url_port(&auth_url);
 
@@ -75,7 +75,7 @@ fn url_port(auth_url: &str) -> u16 {
 async fn an_answer_for_a_different_sign_in_is_refused() {
     let fake = FakeGoogle::start("me@example.com").await;
     let (_, now) = clock();
-    let pending = begin(&oauth_client(&fake)).await.unwrap();
+    let pending = begin(&oauth_client(&fake), None).await.unwrap();
     let port = url_port(&pending.auth_url);
     let http = build_http();
     let (result, ()) = tokio::join!(async { pending.finish(&http, Duration::from_secs(10), || now()).await }, async {
@@ -92,7 +92,7 @@ async fn declining_in_the_browser_says_so_and_a_forgotten_sign_in_times_out() {
     let (_, now) = clock();
     let http = build_http();
 
-    let pending = begin(&oauth_client(&fake)).await.unwrap();
+    let pending = begin(&oauth_client(&fake), None).await.unwrap();
     let url = url::Url::parse(&pending.auth_url).unwrap();
     let state = url.query_pairs().find(|(k, _)| k == "state").unwrap().1.into_owned();
     let port = url_port(&pending.auth_url);
@@ -104,7 +104,7 @@ async fn declining_in_the_browser_says_so_and_a_forgotten_sign_in_times_out() {
         other => panic!("{other:?}"),
     }
 
-    let pending = begin(&oauth_client(&fake)).await.unwrap();
+    let pending = begin(&oauth_client(&fake), None).await.unwrap();
     match pending.finish(&http, Duration::from_millis(150), || now()).await {
         Err(Error::Auth(message)) => assert!(message.contains("too long"), "{message}"),
         other => panic!("{other:?}"),
