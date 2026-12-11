@@ -9,6 +9,7 @@ Adding a second Gmail address, from the seventh round of issues.
 - Add another Gmail account asks Google to show its list of accounts, so you can pick another address or Use another account even when the browser is signed in to only one. If you pick an address that is already in ZSortMail, it says so instead of "is linked". (#26)
 - Link again asks Google for the account it belongs to, so the right address is already chosen.
 - When Google keeps Publish app greyed out, the banner, the setup guide and Settings, About now say you can stay in Testing and press Link again once a week. (#19)
+- macOS: there is no Apple silicon (aarch64) dmg in this release. GitHub did not give the Apple silicon build a machine to run on, so it was cancelled. The Intel dmg, Windows and Linux builds are there. Apple silicon Mac users can keep using 0.1.6.
 - Version 0.1.7.
 
 ## 0.1.6
