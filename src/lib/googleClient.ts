@@ -1,3 +1,5 @@
+export const GOOGLE_AUDIENCE = 'https://console.cloud.google.com/auth/audience';
+
 export interface ClientCredentials {
   id: string;
   secret: string;

@@ -123,7 +123,7 @@ One language everywhere: `from:maya has:attachment newer_than:30d`, `"launch che
 
 **Several accounts**
 
-Link as many Gmail accounts as you like. Each is a profile with its own theme, density, animations, shortcuts and sidebar, or switch on one shared set. Lists, search, counts and the account you write from follow the profile you are in.
+Link as many Gmail accounts as you like, all through the one Google setup. Each is a profile with its own theme, density, animations, shortcuts and sidebar, or switch on one shared set. Lists, search, counts and the account you write from follow the profile you are in.
 
 **Make it yours**
 
@@ -162,7 +162,9 @@ Google only lets an app read Gmail through a client that its owner registers, an
 6. Under <a href="https://console.cloud.google.com/auth/clients">Clients</a>, create a client of type Desktop app. Any other type fails later.
 7. Paste the Client ID and Client secret into ZSortMail, or paste the JSON file Google lets you download and both fill in. Then link the account.
 
-When your browser opens Google it will say the app is not verified. That is expected for your own client: press Advanced, then Go to ZSortMail. Keep the Gmail box ticked on the permissions screen; without it nothing can sync, and ZSortMail will tell you if that happened. While the project is in Testing, Google ends the sign-in after 7 days and ZSortMail shows a Link again button. To stop that, open Audience in the Google Cloud console, press Publish app and confirm, then link again once.
+When your browser opens Google it will say the app is not verified. That is expected for your own client: press Advanced, then Go to ZSortMail. Keep the Gmail box ticked on the permissions screen; without it nothing can sync, and ZSortMail will tell you if that happened. While the project is in Testing, Google ends the sign-in after 7 days and ZSortMail shows a Link again button. To stop that, open Audience in the Google Cloud console, press Publish app and confirm, then link again once. If Publish app stays greyed out, you can stay in Testing and link again once a week.
+
+You set this up once. More Gmail addresses use the same client: add them as test users under Audience, then press Add another Gmail account in Settings, Accounts.
 
 </details>
 

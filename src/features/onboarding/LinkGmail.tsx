@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { useBackend } from '@/lib/backend';
+import { GOOGLE_AUDIENCE } from '@/lib/googleClient';
 import { useGoogleSetup } from '@/lib/queries';
 import { isTauri } from '@/lib/tauri';
 import { Airmail } from '@/ui/Airmail';
 import { Button } from '@/ui/controls';
+import { ExternalLink } from './ExternalLink';
 import { GoogleGuide } from './GoogleGuide';
 
 function messageOf(error: unknown): string {
@@ -16,24 +18,44 @@ function messageOf(error: unknown): string {
 export function LinkGmail({
   tone = 'paper',
   label = 'Link a Gmail account',
+  account,
 }: {
   tone?: 'paper' | 'desk';
   label?: string;
+  account?: string;
 }) {
   const { data: setup } = useGoogleSetup();
   const link = useBackend((s) => s.link);
   const setLink = useBackend((s) => s.setLink);
-  const [authUrl, setAuthUrl] = useState<string | null>(null);
+  const linkStart = useBackend((s) => s.linkStart);
+  const setLinkStart = useBackend((s) => s.setLinkStart);
   const [error, setError] = useState<string | null>(null);
 
   const muted = tone === 'paper' ? 'text-paper-text-2' : 'text-text-2';
+  const linkTone = tone === 'paper' ? 'text-paper-blue' : 'text-blue';
+  const key = account ?? '';
+  const here = !linkStart || linkStart.account === key;
+  const authUrl = here ? (linkStart?.url ?? null) : null;
   const waiting = link.phase === 'waiting';
+  const signInPage = (text: string) =>
+    authUrl ? (
+      <a
+        href={authUrl}
+        target="_blank"
+        rel="noreferrer"
+        className={`font-medium underline ${linkTone}`}
+      >
+        {text}
+      </a>
+    ) : (
+      text
+    );
 
   async function start() {
     setError(null);
     try {
-      const url = await api.beginGmailLink();
-      setAuthUrl(url);
+      const url = await api.beginGmailLink(account);
+      setLinkStart({ url, account: key });
       if (isTauri()) await api.openLink(url);
       else window.open(url, '_blank', 'noopener');
     } catch (e) {
@@ -44,7 +66,7 @@ export function LinkGmail({
 
   async function cancel() {
     await api.cancelGmailLink().catch(() => {});
-    setAuthUrl(null);
+    setLinkStart(null);
   }
 
   if (setup && !setup.configured) return <NeedsClient tone={tone} />;
@@ -58,43 +80,43 @@ export function LinkGmail({
           disabled={waiting}
           onClick={() => void start()}
         >
-          {waiting ? 'Waiting for your browser' : link.phase === 'failed' ? 'Try again' : label}
+          {waiting
+            ? 'Waiting for your browser'
+            : link.phase === 'failed' && here
+              ? 'Try again'
+              : label}
         </Button>
-        {waiting && (
+        {waiting && here && (
           <Button variant="quiet" className="h-10 px-4 text-body" onClick={() => void cancel()}>
             Cancel
           </Button>
         )}
       </div>
-      {waiting && (
+      {waiting && here && (
         <div className="mt-4 max-w-[46ch]">
           <Airmail moving />
           <p className={`mt-2 text-ui ${muted}`}>
             Finish signing in to Google in your browser. This window updates by itself.
-            {authUrl && (
-              <>
-                {' '}
-                If nothing opened,{' '}
-                <a
-                  href={authUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium text-paper-blue underline"
-                >
-                  open the sign-in page
-                </a>
-                .
-              </>
-            )}
+            {authUrl && <> If nothing opened, {signInPage('open the sign-in page')}.</>}
           </p>
+          {setup && !setup.built_in && (
+            <p className={`mt-2 text-ui ${muted}`}>
+              Google says <b>Access blocked</b>? Then this address is not a test user of your Google
+              project yet. Add it under Test users on{' '}
+              <ExternalLink href={GOOGLE_AUDIENCE} tone={tone}>
+                Audience
+              </ExternalLink>
+              , then {signInPage('open the sign-in page again')}.
+            </p>
+          )}
         </div>
       )}
-      {(error || link.phase === 'failed') && (
+      {(error || (link.phase === 'failed' && here)) && (
         <p role="alert" className="mt-3 max-w-[56ch] text-ui font-medium text-[#b3261e]">
           {error ?? link.message}
         </p>
       )}
-      {link.phase === 'linked' && (
+      {link.phase === 'linked' && here && (
         <p role="status" className={`mt-3 text-ui ${muted}`}>
           {link.message}
         </p>

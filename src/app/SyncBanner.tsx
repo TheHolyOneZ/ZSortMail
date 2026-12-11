@@ -1,5 +1,6 @@
 import { WarningCircle } from '@phosphor-icons/react';
 import { Link, useRouterState } from '@tanstack/react-router';
+import { GOOGLE_AUDIENCE } from '@/lib/googleClient';
 import { useAppState, useSyncStatus } from '@/lib/queries';
 import { ExternalLink } from '../features/onboarding/ExternalLink';
 import { LinkGmail } from '../features/onboarding/LinkGmail';
@@ -57,14 +58,16 @@ export function SyncBanner() {
             <p className="mt-1 text-meta text-text-2">
               Happens every week? Your Google project is still in Testing, and Google ends those
               sign-ins after 7 days. On the Audience page press <b>Publish app</b>, then link again
-              once.{' '}
-              <ExternalLink href="https://console.cloud.google.com/auth/audience">
-                Open Audience
-              </ExternalLink>
+              once. If Google keeps Publish app greyed out, Link again still works, it just lasts a
+              week. <ExternalLink href={GOOGLE_AUDIENCE}>Open Audience</ExternalLink>
             </p>
           )}
         </div>
-        <LinkGmail tone="desk" label="Link again" />
+        <LinkGmail
+          tone="desk"
+          label="Link again"
+          account={stuck.length === 1 ? stuck[0]?.account.email : undefined}
+        />
       </div>
     </div>
   );

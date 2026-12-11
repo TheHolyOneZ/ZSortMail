@@ -227,7 +227,7 @@ export const api = {
   saveGoogleClient: (clientId: string, clientSecret: string): Promise<null> =>
     commands.saveGoogleClient(clientId, clientSecret),
   beginContactsImport: (): Promise<string> => commands.beginContactsImport(),
-  beginGmailLink: (): Promise<string> => commands.beginGmailLink(),
+  beginGmailLink: (account?: string): Promise<string> => commands.beginGmailLink(account ?? null),
   cancelGmailLink: (): Promise<null> => commands.cancelGmailLink(),
   unlinkAccount: (id: number): Promise<null> => commands.unlinkAccount(id),
   syncStatus: (): Promise<SyncStatus[]> => commands.syncStatus(),

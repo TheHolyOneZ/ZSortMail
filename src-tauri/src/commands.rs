@@ -710,8 +710,8 @@ pub async fn begin_contacts_import(core: Shared<'_>) -> Reply<String> {
 
 #[tauri::command]
 #[specta::specta]
-pub async fn begin_gmail_link(core: Shared<'_>) -> Reply<String> {
-    Ok(core.begin_gmail_link().await?)
+pub async fn begin_gmail_link(core: Shared<'_>, account: Option<String>) -> Reply<String> {
+    Ok(core.begin_gmail_link(account.as_deref()).await?)
 }
 
 #[tauri::command]

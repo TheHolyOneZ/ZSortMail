@@ -14,12 +14,14 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { type ComponentType, useEffect, useState } from 'react';
 import { accountLabel } from '@/lib/accounts';
 import { api } from '@/lib/api';
+import { useBackend } from '@/lib/backend';
 import type { AccountInfo, SyncStatus } from '@/lib/bindings';
 import { now } from '@/lib/clock';
 import { cn } from '@/lib/cn';
+import { GOOGLE_AUDIENCE } from '@/lib/googleClient';
 import { type LocalePreference, useT } from '@/lib/i18n';
 import { profileKey } from '@/lib/profiles';
-import { qk, queryClient, useAppState, useSyncStatus, useTags } from '@/lib/queries';
+import { queryClient, useAppState, useGoogleSetup, useSyncStatus, useTags } from '@/lib/queries';
 import {
   cleanSidebar,
   DEFAULT_SIDEBAR,
@@ -40,6 +42,7 @@ import { Modal } from '@/ui/Modal';
 import { SectionHeading } from '@/ui/SectionHeading';
 import { Select } from '@/ui/Select';
 import { Toggle } from '@/ui/Toggle';
+import { ExternalLink } from '../onboarding/ExternalLink';
 import { LinkGmail } from '../onboarding/LinkGmail';
 import { AboutSection } from './AboutSection';
 import { AnimationsSection } from './AnimationsSection';
@@ -148,7 +151,7 @@ function AccountRow({ account, status }: { account: AccountInfo; status: SyncSta
       </div>
       {status?.phase === 'needs_link' && (
         <div className="mt-3">
-          <LinkGmail tone="desk" label="Link again" />
+          <LinkGmail tone="desk" label="Link again" account={account.email} />
         </div>
       )}
       <Dialog open={confirming} onClose={() => setConfirming(false)} label="Remove account">
@@ -182,9 +185,10 @@ function AccountsSection() {
   const t = useT();
   const { data: state } = useAppState();
   const { data: statuses = [] } = useSyncStatus();
+  const { data: setup } = useGoogleSetup();
+  const waiting = useBackend((s) => s.link.phase === 'waiting');
   const accounts = state?.accounts ?? [];
   const hasGmail = accounts.some((a) => a.provider === 'gmail');
-  void qk;
   return (
     <>
       <SectionHeading>{t('settings.accounts')}</SectionHeading>
@@ -197,6 +201,14 @@ function AccountsSection() {
           tone="desk"
           label={hasGmail ? 'Add another Gmail account' : 'Link a Gmail account'}
         />
+        {hasGmail && setup?.configured && !setup.built_in && !waiting && (
+          <p className="mt-3 max-w-[62ch] text-ui text-text-2">
+            Every Gmail address uses the Google setup you already made, so there is nothing to set
+            up again. While your Google project is in Testing, first add the new address under Test
+            users on <ExternalLink href={GOOGLE_AUDIENCE}>Audience</ExternalLink>. Then press the
+            button and choose the address on Google's screen, or Use another account.
+          </p>
+        )}
       </div>
     </>
   );
