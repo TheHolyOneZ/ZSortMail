@@ -27,9 +27,9 @@ export function MessageDetails({ message: m }: { message: MessageView }) {
       title={`Copy ${a.email}`}
       onClick={() => void copyText(a.email, a.email)}
       onContextMenu={onContextMenu(() =>
-        addressMenu({ email: a.email, name: a.name }, a.person_id, open),
+        addressMenu({ email: a.email, name: a.name }, a.person_id, open, a.is_me),
       )}
-      className="rounded-[4px] px-1 text-left hover:bg-black/5"
+      className="rounded-[4px] px-1 text-left hover:bg-paper-text/5"
     >
       <span dir="auto" className="font-medium">
         {a.is_me ? 'You' : a.name || a.email}
@@ -65,7 +65,7 @@ export function MessageDetails({ message: m }: { message: MessageView }) {
   rows.push({ label: 'Date', value: <span>{full(m.sent_at)}</span> });
 
   return (
-    <dl className="mx-4 mt-1 mb-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 rounded-sheet bg-black/[0.03] px-3 py-2 text-ui">
+    <dl className="mx-4 mt-1 mb-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 rounded-sheet bg-paper-text/[0.03] px-3 py-2 text-ui">
       {rows.map(({ label, value }) => (
         <div key={label} className="contents">
           <dt className="text-paper-text-2">{label}</dt>

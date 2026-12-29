@@ -189,14 +189,18 @@ jobs:
 
   release:
     name: Draft release
-    needs: [windows, macos-silicon, linux]
+    needs: [windows, macos-intel, macos-silicon, linux]
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Read the version
-        id: version
-        run: echo "number=$(jq -r .version src-tauri/tauri.conf.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          VERSION=$(jq -r .version src-tauri/tauri.conf.json)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "TAG=v$VERSION" >> "$GITHUB_ENV"
 
       - uses: actions/download-artifact@v4
         with:
@@ -208,24 +212,55 @@ jobs:
         run: |
           find . -mindepth 2 -type f -exec mv -t . {} +
           find . -mindepth 1 -type d -empty -delete
-          ls -l
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', steps.version.outputs.number) }}
-          name: ZSortMail v${{ steps.version.outputs.number }}
-          draft: true
-          prerelease: true
-          files: out/*
-          body: |
-            Pre-release builds. They are not signed, so each system warns the first time.
+      - name: Write the release text
+        run: |
+          awk -v version="$VERSION" '
+            /^## / { inside = ($2 == version); next }
+            inside { print }
+          ' CHANGELOG.md > body.md
+          grep -q '[^[:space:]]' body.md || { echo "::error::CHANGELOG.md has no section for $VERSION"; exit 1; }
+          cat >> body.md <<'TEXT'
 
-            Windows: use the setup .exe (installs for you alone, no administrator) or the .msi. If SmartScreen says the publisher is unknown, press More info, then Run anyway.
+          ### Which file
 
-            macOS: open the .dmg that matches your Mac (aarch64 for Apple silicon, x64 for Intel) and drag ZSortMail to Applications. If Gatekeeper refuses it, right-click the app and choose Open, or run `xattr -dr com.apple.quarantine /Applications/ZSortMail.app` once.
+          - Windows: the setup .exe installs for you alone, the .msi for the whole computer. If SmartScreen says the publisher is unknown, press More info, then Run anyway.
+          - macOS: the aarch64 .dmg is for Apple silicon, the x64 .dmg for Intel. If Gatekeeper refuses it, right-click the app and choose Open, or run `xattr -dr com.apple.quarantine /Applications/ZSortMail.app` once.
+          - Linux: the .deb is for Debian, Ubuntu and Mint, the .rpm for Fedora and openSUSE, the .AppImage runs anywhere after `chmod +x`.
+          - SHA256SUMS.txt lists the checksum of every file.
+          TEXT
+          cat body.md
 
-            Linux: the .deb is for Debian, Ubuntu and Mint, the .rpm for Fedora and openSUSE, and the .AppImage runs anywhere after `chmod +x`.
+      - name: Remove older drafts for this version
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq ".[] | select(.draft and .tag_name == \"$TAG\") | .id" |
+          while read -r id; do
+            echo "Deleting older draft $id"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done
 
-            SHA256SUMS.txt lists the checksum of every file.
+      - name: Point an existing tag at this commit
+        run: |
+          OLD=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$TAG" --jq .sha 2>/dev/null) || OLD=""
+          if [[ "$OLD" =~ ^[0-9a-f]{40}$ && "$OLD" != "$GITHUB_SHA" ]]; then
+            echo "Moving $TAG from $OLD to $GITHUB_SHA"
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true --silent ||
+              echo "::warning::$TAG still points at $OLD. Move it to $GITHUB_SHA before publishing."
+          fi
+
+      - name: Create the draft and attach the files
+        run: |
+          ID=$(jq -n --arg tag "$TAG" --arg sha "$GITHUB_SHA" --rawfile body body.md \
+            '{tag_name: $tag, target_commitish: $sha, name: ("ZSortMail " + $tag), body: $body, draft: true, prerelease: true}' |
+            gh api -X POST "repos/$GITHUB_REPOSITORY/releases" --input - --jq .id)
+          for file in out/*; do
+            echo "Attaching ${file##*/}"
+            curl --fail --silent --show-error --retry 3 --output /dev/null \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary "@$file" \
+              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=${file##*/}"
+          done

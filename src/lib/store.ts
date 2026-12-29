@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { type Animations, DEFAULT_ANIMATIONS } from '@/lib/animations';
@@ -17,7 +17,7 @@ import {
   msUntilSwitch,
   type ThemeSchedule,
 } from '@/lib/schedule';
-import { isTheme, type ThemePreference } from '@/lib/themes';
+import { isTheme, THEMES, type ThemePreference } from '@/lib/themes';
 import type { MotionPreference } from '@/motion/governor';
 import {
   addProfile,
@@ -25,6 +25,7 @@ import {
   copyFrom,
   NO_PROFILES,
   type ProfilesState,
+  profileKey,
   type Snapshot,
   setSync,
   snapshotOf,
@@ -88,6 +89,11 @@ interface UiState {
   railOpen: boolean;
   tidyLetters: boolean;
   categoriesFirst: boolean;
+  darkPaper: boolean;
+  darkScheme: boolean;
+  setDarkPaper: (on: boolean) => void;
+  accountNames: Record<string, string>;
+  setAccountName: (email: string, name: string) => void;
   startPage: StartPage;
   rowActions: RowActions;
   sidebar: SidebarLayout;
@@ -127,6 +133,7 @@ function defaultSettings(): Snapshot {
     keys: { ...DEFAULT_KEYS, overrides: {} },
     language: 'en',
     tidyLetters: true,
+    darkPaper: false,
     categoriesFirst: true,
     startPage: 'people',
     rowActions: 'hover',
@@ -180,6 +187,16 @@ export const useUi = create<UiState>()(
       resetPaneWidth: (pane) =>
         set((st) => ({ paneWidths: { ...st.paneWidths, [pane]: DEFAULT_PANES[pane] } })),
       tidyLetters: true,
+      darkPaper: false,
+      darkScheme: false,
+      setDarkPaper: (darkPaper) => set({ darkPaper }),
+      accountNames: {},
+      setAccountName: (email, name) =>
+        set((st) => {
+          const { [profileKey(email)]: _, ...rest } = st.accountNames;
+          const clean = name.trim().slice(0, 40);
+          return { accountNames: clean ? { ...rest, [profileKey(email)]: clean } : rest };
+        }),
       categoriesFirst: true,
       startPage: 'people',
       rowActions: 'hover',
@@ -233,6 +250,8 @@ export const useUi = create<UiState>()(
           overrides: merged.keys?.overrides ?? {},
         };
         merged.sidebar = cleanSidebar(merged.sidebar);
+        merged.darkPaper = merged.darkPaper === true;
+        merged.accountNames = { ...(merged.accountNames ?? {}) };
         merged.themeSchedule = cleanSchedule(merged.themeSchedule);
         if (!isAfterSend(merged.afterSend)) merged.afterSend = 'conversation';
         merged.profiles = { ...NO_PROFILES, ...(merged.profiles ?? {}) };
@@ -267,6 +286,8 @@ export const useUi = create<UiState>()(
         language: s.language,
         customThemes: s.customThemes,
         tidyLetters: s.tidyLetters,
+        darkPaper: s.darkPaper,
+        accountNames: s.accountNames,
         categoriesFirst: s.categoriesFirst,
         startPage: s.startPage,
         rowActions: s.rowActions,
@@ -282,6 +303,24 @@ export const rowHeights = {
   comfortable: { people: 60, convo: 72 },
   compact: { people: 48, convo: 60 },
 } as const;
+
+const DARK = '(prefers-color-scheme: dark)';
+
+function useSystemDark(): boolean {
+  return useSyncExternalStore(
+    (notify) => {
+      const m = window.matchMedia(DARK);
+      m.addEventListener('change', notify);
+      return () => m.removeEventListener('change', notify);
+    },
+    () => window.matchMedia(DARK).matches,
+    () => false,
+  );
+}
+
+export function usePaperDark(): boolean {
+  return useUi((s) => s.darkPaper && s.darkScheme);
+}
 
 export function useApplyUiPreferences(): void {
   const chosen = useUi((s) => s.theme);
@@ -316,6 +355,8 @@ export function useApplyUiPreferences(): void {
   }, [anim.dialog, anim.toast]);
   const customThemes = useUi((s) => s.customThemes);
   const draft = useUi((s) => s.draftTheme);
+  const darkPaper = useUi((s) => s.darkPaper);
+  const systemDark = useSystemDark();
   useEffect(() => {
     const root = document.documentElement;
     const own = theme.startsWith(CUSTOM_PREFIX)
@@ -331,5 +372,13 @@ export function useApplyUiPreferences(): void {
       else root.dataset.theme = theme;
     }
     root.dataset.density = density;
-  }, [theme, density, customThemes, draft]);
+    const dark = custom
+      ? custom.base === 'dark'
+      : theme === 'system'
+        ? systemDark
+        : THEMES.find((t) => t.id === theme)?.scheme === 'dark';
+    if (dark && darkPaper) root.dataset.paper = 'dark';
+    else delete root.dataset.paper;
+    useUi.setState({ darkScheme: dark });
+  }, [theme, density, customThemes, draft, systemDark, darkPaper]);
 }

@@ -12,7 +12,7 @@ import {
 } from '@phosphor-icons/react';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { type ComponentType, useEffect, useState } from 'react';
-import { accountLabel } from '@/lib/accounts';
+import { accountLabel, accountName } from '@/lib/accounts';
 import { api } from '@/lib/api';
 import { useBackend } from '@/lib/backend';
 import type { AccountInfo, SyncStatus } from '@/lib/bindings';
@@ -113,6 +113,9 @@ function AccountRow({ account, status }: { account: AccountInfo; status: SyncSta
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const demo = account.provider === 'demo';
+  const t = useT();
+  const saved = useUi((s) => s.accountNames[profileKey(account.email)] ?? '');
+  const setName = useUi((s) => s.setAccountName);
 
   async function remove() {
     setBusy(true);
@@ -149,6 +152,20 @@ function AccountRow({ account, status }: { account: AccountInfo; status: SyncSta
           <Button onClick={() => setConfirming(true)}>{demo ? 'Remove demo' : 'Remove'}</Button>
         </div>
       </div>
+      <label className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-ui">
+        <span className="font-medium">{t('set.account_name')}</span>
+        <input
+          key={saved}
+          defaultValue={saved}
+          maxLength={40}
+          placeholder={accountLabel(account)}
+          dir="auto"
+          className="field max-w-64"
+          onBlur={(e) => setName(account.email, e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
+        <span className="text-meta text-text-2">{t('set.account_name_hint')}</span>
+      </label>
       {status?.phase === 'needs_link' && (
         <div className="mt-3">
           <LinkGmail tone="desk" label="Link again" account={account.email} />
@@ -234,8 +251,9 @@ function ProfilesSection() {
   const setSync = useUi((s) => s.setProfileSync);
   const copy = useUi((s) => s.copyProfile);
   const [from, setFrom] = useState('');
+  const names = useUi((s) => s.accountNames);
   if (accounts.length === 0) return null;
-  const name = accountLabel;
+  const name = (a: AccountInfo) => accountName(a, names);
   const others = accounts.filter((a) => profileKey(a.email) !== profiles.active);
   const source = from || (others[0] ? profileKey(others[0].email) : '');
   return (
@@ -445,6 +463,8 @@ function AppearancePage() {
     setRowActions,
     language,
     setLanguage,
+    darkPaper,
+    setDarkPaper,
   } = useUi();
   const scheduled = useUi((s) => s.themeSchedule.on);
   const { tier } = useMotionGovernor();
@@ -471,13 +491,15 @@ function AppearancePage() {
         <h3 className="text-body font-medium">
           {scheduled ? t('set.day_theme') : t('settings.theme')}
         </h3>
-        <p className="mt-0.5 text-ui text-text-2">
-          Follow the computer, or pick one. Mail itself stays on paper.
-        </p>
+        <p className="mt-0.5 text-ui text-text-2">Follow the computer, or pick one.</p>
         <ThemePicker value={theme} onChange={setTheme} />
       </div>
 
       <ThemeScheduleRow />
+
+      <Row title={t('set.dark_paper')} hint={t('set.dark_paper_hint')}>
+        <Toggle label={t('set.dark_paper')} checked={darkPaper} onChange={setDarkPaper} />
+      </Row>
 
       <Row title={t('set.density')} hint={t('set.density_hint')}>
         <Segmented<Density>

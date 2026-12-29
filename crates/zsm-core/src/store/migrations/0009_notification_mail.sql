@@ -1,6 +1,3 @@
--- SPDX-License-Identifier: GPL-3.0-or-later
--- 0009_notification_mail: the log also records mail that did not notify, so it needs a kind of its own.
-
 CREATE TABLE notifications_new (
   id              INTEGER PRIMARY KEY,
   at              INTEGER NOT NULL,

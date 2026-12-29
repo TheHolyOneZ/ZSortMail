@@ -221,7 +221,10 @@ impl Store {
         }
         let name =
             if input.name.trim().is_empty() { input.query.trim().to_string() } else { input.name.trim().to_string() };
-        let actions = serde_json::to_string(&input.actions).map_err(|e| Error::Invalid(e.to_string()))?;
+        let trashes = input.actions.contains(&RuleAction::Trash);
+        let kept: Vec<&RuleAction> =
+            input.actions.iter().filter(|a| !(trashes && matches!(a, RuleAction::Archive))).collect();
+        let actions = serde_json::to_string(&kept).map_err(|e| Error::Invalid(e.to_string()))?;
         match input.id {
             Some(id) => {
                 let changed = self.conn().execute(

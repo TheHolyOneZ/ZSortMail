@@ -64,14 +64,14 @@ impl Core {
             return Served::text(404, "Not found");
         };
         match kind {
-            "msg" => self.serve_message(id, flag(query, "remote")),
+            "msg" => self.serve_message(id, flag(query, "remote"), flag(query, "dark")),
             "cid" => self.serve_attachment(id, true),
             "att" => self.serve_attachment(id, flag(query, "inline")),
             _ => Served::text(404, "Not found"),
         }
     }
 
-    fn serve_message(&self, id: i64, allow_remote: bool) -> Served {
+    fn serve_message(&self, id: i64, allow_remote: bool, dark: bool) -> Served {
         let found = self.with_store(|s| {
             let Some(html) = s.message_html(id)? else {
                 return Ok(None);
@@ -91,6 +91,7 @@ impl Core {
             .replace("{{CSP}}", &html_escape::encode_double_quoted_attribute(&csp))
             .replace("{{NONCE}}", &nonce)
             .replace("{{ID}}", &id.to_string())
+            .replace("{{DARK}}", if dark { DARK_MESSAGE } else { "" })
             .replace("{{BODY}}", &html);
         let mut headers = base_headers(&csp);
         headers.push(("Cache-Control", "no-store".into()));
@@ -196,6 +197,10 @@ fn message_csp(nonce: &str, allow_remote: bool) -> String {
     )
 }
 
+const DARK_MESSAGE: &str = "html{filter:invert(.88) hue-rotate(180deg)}
+img:not([data-zsm-src]){filter:invert(1) hue-rotate(180deg)}
+";
+
 const MESSAGE_DOCUMENT: &str = r#"<!doctype html>
 <html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="{{CSP}}">
@@ -210,7 +215,7 @@ a{color:#005798}
 blockquote{margin:0 0 0 .6em;padding-left:.8em;border-left:2px solid #d1d8df;color:#4d5969}
 pre{white-space:pre-wrap}
 img[data-zsm-src]{display:inline-block;min-width:28px;min-height:20px;background:#e6eef4;outline:1px dashed #9aa6b2;outline-offset:-1px}
-</style></head>
+{{DARK}}</style></head>
 <body>{{BODY}}
 <script nonce="{{NONCE}}">
 (function(){

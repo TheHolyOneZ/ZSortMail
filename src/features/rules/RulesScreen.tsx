@@ -153,7 +153,14 @@ export function RulesScreen() {
           ))}
         </ol>
       </div>
-      {dialog && <RuleDialog open onClose={() => setDialog(null)} editing={dialog.editing} />}
+      {dialog && (
+        <RuleDialog
+          open
+          onClose={() => setDialog(null)}
+          editing={dialog.editing}
+          start={{ query: dialog.query }}
+        />
+      )}
     </section>
   );
 }

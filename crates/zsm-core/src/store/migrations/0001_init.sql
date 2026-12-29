@@ -1,11 +1,3 @@
--- SPDX-License-Identifier: GPL-3.0-or-later
--- 0001_init: accounts, people, conversations, messages, attachments, labels, outbox,
--- settings and full-text search.
---
--- Times are unix epoch milliseconds (INTEGER). JSON columns hold UTF-8 JSON text.
--- Body columns hold zstd-compressed bytes. Every row that belongs to a mailbox carries
--- account_id, so more than one account is a UI change later, not a schema change.
-
 CREATE TABLE accounts (
   id           INTEGER PRIMARY KEY,
   provider     TEXT NOT NULL CHECK (provider IN ('gmail', 'demo')),
@@ -40,7 +32,6 @@ CREATE TABLE people (
   photo_path      TEXT,
   notes           TEXT,
   created_at      INTEGER NOT NULL,
-  -- Denormalized from conversations by Store::refresh_person.
   first_message_at  INTEGER,
   last_message_at   INTEGER,
   last_subject      TEXT NOT NULL DEFAULT '',
@@ -86,7 +77,6 @@ CREATE INDEX conversations_by_activity
   ON conversations (account_id, last_message_at DESC)
   WHERE hidden_at IS NULL;
 
--- A group thread belongs to every participant, so conversation to person is many to many.
 CREATE TABLE conversation_people (
   conversation_id INTEGER NOT NULL REFERENCES conversations (id) ON DELETE CASCADE,
   person_id       INTEGER NOT NULL REFERENCES people (id) ON DELETE CASCADE,
@@ -163,7 +153,6 @@ CREATE TABLE message_labels (
 
 CREATE INDEX message_labels_by_label ON message_labels (label_id, message_id);
 
--- Writes the UI has made that Gmail has not seen yet. Drained by the sync worker.
 CREATE TABLE outbox (
   id              INTEGER PRIMARY KEY,
   account_id      INTEGER NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
@@ -182,9 +171,6 @@ CREATE TABLE settings (
   value TEXT NOT NULL
 ) STRICT, WITHOUT ROWID;
 
--- Full-text search. Contentless: the index only, so bodies are not stored twice.
--- The rowid equals messages.id / people.id. contentless_delete lets rows be removed
--- without supplying the original text.
 CREATE VIRTUAL TABLE messages_fts USING fts5 (
   subject,
   body,

@@ -99,6 +99,11 @@ export const en = {
 
   'set.sidebar_intro':
     'Show only the tabs you use and put them in your own order. Settings always stays.',
+  'set.dark_paper': 'Dark paper for messages',
+  'set.dark_paper_hint':
+    'With a dark theme, letters, the original view and the composer are dark too. The moon above a conversation switches it as well.',
+  'set.account_name': 'Name in ZSortMail',
+  'set.account_name_hint': 'Only you see it. It is not sent with your mail.',
   'set.density': 'Density',
   'set.density_hint': 'Compact fits more people and conversations on screen.',
   'set.comfortable': 'Comfortable',

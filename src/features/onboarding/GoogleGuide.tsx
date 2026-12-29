@@ -154,7 +154,7 @@ const STEPS: Step[] = [
         </ol>
       </>
     ),
-    see: 'gmail.modify appears under “Restricted scopes”. That label is normal.',
+    see: 'gmail.modify appears under “Restricted scopes”, with an orange triangle that says it is not verified. That and “Your app requires verification” are normal for your own project. You do not have to submit anything.',
   },
   {
     title: 'Create the client',

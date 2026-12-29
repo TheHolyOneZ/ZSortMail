@@ -1,12 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/*
- * Colour themes. Each one replaces the surface, text, line and action tokens from
- * tokens.css and says whether it is light or dark (so native controls, scrollbars and the
- * light-dark() tokens that remain, like the stamp inks, follow). Everything else is derived.
- * `light` and `dark` are the defaults in tokens.css. Contrast is checked by the e2e suite for
- * every theme listed in src/lib/themes.ts.
- */
-
 :root[data-theme="midnight"] {
   color-scheme: dark;
   --desk: #05070b;
@@ -153,4 +144,14 @@
   --blue: #9cc2ff;
   --on-blue: #000000;
   --red: #ff8f8f;
+}
+
+:root[data-paper="dark"] {
+  --paper: var(--sheet);
+  --paper-text: var(--text);
+  --paper-text-2: var(--text-2);
+  --paper-rule: var(--rule-strong);
+  --paper-blue: var(--blue);
+  --on-paper-blue: var(--on-blue);
+  --mine: color-mix(in oklab, var(--blue) 8%, var(--sheet));
 }

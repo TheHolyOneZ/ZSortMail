@@ -6,7 +6,7 @@ Google only lets an app read your Gmail through a "client" that the app's owner 
 2. Switch on the Gmail API: https://console.cloud.google.com/apis/library/gmail.googleapis.com
 3. Set up the consent screen at https://console.cloud.google.com/auth/overview. Choose External, and use your own address wherever it asks for an email.
 4. Add yourself as a test user at https://console.cloud.google.com/auth/audience, and any other Gmail address you want in ZSortMail. Skip this and Google says "access_denied".
-5. Add the scopes at https://console.cloud.google.com/auth/scopes: openid, email, profile and https://www.googleapis.com/auth/gmail.modify
+5. Add the scopes at https://console.cloud.google.com/auth/scopes: openid, email, profile and https://www.googleapis.com/auth/gmail.modify. An orange "not yet verified" triangle and "Your app requires verification" are normal for your own project, there is nothing to submit.
 6. Create a client at https://console.cloud.google.com/auth/clients. Pick "Desktop app" as the type, anything else breaks later.
 7. Paste the Client ID and secret into ZSortMail. Pasting the JSON file Google lets you download fills in both.
 

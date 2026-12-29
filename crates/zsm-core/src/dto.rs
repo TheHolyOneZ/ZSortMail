@@ -106,6 +106,7 @@ pub struct ConversationSummary {
     pub message_count: u32,
     pub unread: u32,
     pub has_files: bool,
+    pub starred: bool,
     pub status: ConversationStatus,
     pub category: Category,
     pub others: Vec<ParticipantRef>,

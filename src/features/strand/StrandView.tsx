@@ -7,9 +7,11 @@ import {
   EnvelopeSimple,
   EyeSlash,
   ImageBroken,
+  Moon,
   Paperclip,
   ShieldCheck,
   Star,
+  Sun,
   Trash,
 } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
@@ -38,13 +40,16 @@ import {
   spanLabel,
 } from '@/lib/format';
 import { stampColor } from '@/lib/ink';
+import { addressMenu } from '@/lib/menus';
 import { useConversation, useConversations } from '@/lib/queries';
 import { useActions, useShortcuts } from '@/lib/shortcuts';
+import { useUi } from '@/lib/store';
 import { toastError } from '@/lib/toasts';
 import { Postmark } from '@/motion/choreographies/stamp';
 import { useMotionGovernor } from '@/motion/MotionProvider';
 import { gapPx, gapsBetween } from '@/motion/strand';
 import { ease } from '@/motion/tokens';
+import { useContextMenu } from '@/ui/ContextMenu';
 import { Button, IconButton, Kbd, Segmented } from '@/ui/controls';
 import { ZMark } from '@/ui/icons';
 import { Menu } from '@/ui/Menu';
@@ -55,6 +60,8 @@ import { Letter } from './Letter';
 import { useLinkGuard } from './LinkGuard';
 import { MailFrame } from './MailFrame';
 import { MessageDetails } from './MessageDetails';
+import { openingMessage } from './opening';
+import { PlainLetter } from './PlainLetter';
 import { RichLetter } from './RichLetter';
 import { TagBar } from './TagBar';
 import { UnsubscribeRow } from './Unsubscribe';
@@ -88,6 +95,8 @@ export function StrandView({
   );
 }
 
+type MessageLook = 'letter' | 'plain' | 'original';
+
 function shortName(name: string): string {
   return name.replace(/\s*[([].*$/u, '').trim();
 }
@@ -113,11 +122,14 @@ function StrandContent({
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [toggled, setToggled] = useState<Set<number>>(() => new Set());
-  const [view, setView] = useState<'letter' | 'original'>('letter');
+  const [view, setView] = useState<MessageLook>('letter');
   const [remote, setRemote] = useState<Set<number>>(() => new Set());
   const [preview, setPreview] = useState<number | null>(null);
   const linkGuard = useLinkGuard();
   const navigate = useNavigate();
+  const darkScheme = useUi((s) => s.darkScheme);
+  const darkPaper = useUi((s) => s.darkPaper);
+  const setDarkPaper = useUi((s) => s.setDarkPaper);
   const { data: siblings = [] } = useConversations(personId);
 
   function leave() {
@@ -142,6 +154,8 @@ function StrandContent({
     void act(() => api.hideConversation(conversationId, true)).then((ok) => {
       if (ok) leave();
     });
+  const starred = convo?.summary.starred ?? false;
+  const star = () => void api.setConversationStarred(conversationId, !starred).catch(toastError);
   const markUnread = () => void api.markConversationRead(conversationId, false).catch(toastError);
   const snooze = () => {
     const d = new Date(now() + 86_400_000);
@@ -156,6 +170,7 @@ function StrandContent({
     hide,
     snooze,
     unread: markUnread,
+    star,
     reply: () => void composeFor(conversationId, 'reply'),
     reply_all: () => void composeFor(conversationId, 'reply_all'),
     forward: () => void composeFor(conversationId, 'forward'),
@@ -211,18 +226,28 @@ function StrandContent({
     });
 
   const loadedId = convo?.summary.id;
+  const opening = useRef<ReturnType<typeof openingMessage>>(null);
+  if (opening.current === null) opening.current = openingMessage(messages);
   useLayoutEffect(() => {
     const scroller = scrollRef.current;
     const content = rootRef.current;
     if (!scroller || !content || loadedId === undefined) return;
 
     let pinned = true;
-    const toBottom = () => {
-      scroller.scrollTop = scroller.scrollHeight;
+    const target = opening.current;
+    const toStart = () => {
+      const row = target && content.querySelector(`[data-message="${target.id}"]`);
+      scroller.scrollTop =
+        !row || target.first
+          ? 0
+          : scroller.scrollTop +
+            row.getBoundingClientRect().top -
+            scroller.getBoundingClientRect().top -
+            8;
     };
-    toBottom();
+    toStart();
     const observer = new ResizeObserver(() => {
-      if (pinned) toBottom();
+      if (pinned) toStart();
     });
     observer.observe(content);
 
@@ -299,17 +324,6 @@ function StrandContent({
             {participantsLine(convo.participants)}. {plural(messages.length, 'message')} over{' '}
             {spanLabel(span)}.
           </p>
-          {hasFormatted && (
-            <Segmented
-              label="How to show messages"
-              value={view}
-              onChange={setView}
-              options={[
-                { value: 'letter', label: 'Letter' },
-                { value: 'original', label: 'Original' },
-              ]}
-            />
-          )}
           <div className="flex items-center">
             <Menu
               label="Reply, reply to all or forward"
@@ -342,6 +356,17 @@ function StrandContent({
                     ]),
               ]}
             />
+            <IconButton
+              label={starred ? 'Remove the star' : 'Star conversation'}
+              aria-pressed={starred}
+              onClick={star}
+            >
+              <Star
+                size={18}
+                weight={starred ? 'fill' : 'regular'}
+                className={starred ? 'text-[#b7791f]' : ''}
+              />
+            </IconButton>
             <IconButton label="Archive" onClick={archive}>
               <Archive size={18} />
             </IconButton>
@@ -357,7 +382,30 @@ function StrandContent({
             </IconButton>
           </div>
         </div>
-        <TagBar conversationId={conversationId} />
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <TagBar conversationId={conversationId} />
+          <div className="ms-auto flex items-center gap-1">
+            {darkScheme && (
+              <IconButton
+                label={darkPaper ? 'Show messages on light paper' : 'Show messages on dark paper'}
+                aria-pressed={darkPaper}
+                onClick={() => setDarkPaper(!darkPaper)}
+              >
+                {darkPaper ? <Sun size={18} /> : <Moon size={18} />}
+              </IconButton>
+            )}
+            <Segmented<MessageLook>
+              label="How to show messages"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'letter', label: 'Letter' },
+                { value: 'plain', label: 'Plain text' },
+                ...(hasFormatted ? [{ value: 'original' as const, label: 'Original' }] : []),
+              ]}
+            />
+          </div>
+        </div>
       </header>
 
       <div ref={scrollRef} className="scroll-y min-h-0 flex-1 px-6 pb-8">
@@ -369,7 +417,7 @@ function StrandContent({
                 message={m}
                 open={isOpen(m.id)}
                 onToggle={() => toggle(m.id)}
-                original={view === 'original'}
+                look={view}
                 allowRemote={remote.has(m.id)}
                 onAllowRemote={(allow) =>
                   setRemote((prev) => {
@@ -427,7 +475,7 @@ function MessageRow({
   message: m,
   open,
   onToggle,
-  original,
+  look,
   allowRemote,
   onAllowRemote,
   onLink,
@@ -437,21 +485,33 @@ function MessageRow({
   message: MessageView;
   open: boolean;
   onToggle: () => void;
-  original: boolean;
+  look: MessageLook;
   allowRemote: boolean;
   onAllowRemote: (allow: boolean) => void;
   onLink: (href: string, text: string) => void;
   onOpenAttachment: (attachmentId: number) => void;
   onForward: () => void;
 }) {
+  const original = look === 'original';
+  const navigate = useNavigate();
+  const { onContextMenu, menu } = useContextMenu();
   const [showQuoted, setShowQuoted] = useState(false);
   const [details, setDetails] = useState(false);
+  const addressActions = onContextMenu(() =>
+    addressMenu(
+      { email: m.from_email, name: m.from.is_me ? null : m.from.name },
+      m.from.person_id,
+      (id) => void navigate({ to: '/people/$personId', params: { personId: String(id) } }),
+      m.from.is_me,
+    ),
+  );
   const nowTs = now();
   const time = formatMessageTime(m.sent_at, nowTs);
   const rowStyle = { '--line-top': open ? '40px' : '30px' } as CSSProperties;
 
   return (
-    <div className="strand-row skip-offscreen" style={rowStyle}>
+    <div data-message={m.id} className="strand-row skip-offscreen" style={rowStyle}>
+      {menu}
       <div className="strand-gutter pt-0.5">
         <span data-knot className="relative z-10 block origin-center">
           <Stamp name={m.from.name} ink={m.from.ink} kind={m.from.kind} size={open ? 32 : 24} />
@@ -491,7 +551,7 @@ function MessageRow({
               aria-label={m.starred ? 'Remove star' : 'Star this message'}
               aria-pressed={m.starred}
               onClick={() => api.setMessageStarred(m.id, !m.starred).catch(toastError)}
-              className="mt-2 grid size-7 shrink-0 place-items-center rounded-control text-paper-text-2 hover:bg-black/5 hover:text-paper-text"
+              className="mt-2 grid size-7 shrink-0 place-items-center rounded-control text-paper-text-2 hover:bg-paper-text/5 hover:text-paper-text"
             >
               <Star
                 size={16}
@@ -502,18 +562,22 @@ function MessageRow({
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2">
-            <span
+            <button
+              type="button"
+              aria-haspopup="menu"
               dir="ltr"
-              className="min-w-0 truncate rounded-[4px] bg-black/[0.05] px-2 py-0.5 text-ui font-medium text-paper-text select-text"
+              className="min-w-0 truncate rounded-[4px] bg-paper-text/[0.05] px-2 py-0.5 text-ui font-medium text-paper-text transition-colors hover:bg-paper-text/10"
               title={m.from_email}
+              onClick={addressActions}
+              onContextMenu={addressActions}
             >
               {m.from_email}
-            </span>
+            </button>
             <button
               type="button"
               aria-expanded={details}
               onClick={() => setDetails((v) => !v)}
-              className="shrink-0 rounded-control border border-paper-rule px-2 py-0.5 text-meta font-medium text-paper-text-2 transition-colors hover:bg-black/5 hover:text-paper-text"
+              className="shrink-0 rounded-control border border-paper-rule px-2 py-0.5 text-meta font-medium text-paper-text-2 transition-colors hover:bg-paper-text/5 hover:text-paper-text"
             >
               {details ? 'Hide details' : 'Details'}
             </button>
@@ -521,7 +585,7 @@ function MessageRow({
               type="button"
               aria-label="Forward this message"
               onClick={onForward}
-              className="shrink-0 rounded-control border border-paper-rule px-2 py-0.5 text-meta font-medium text-paper-text-2 transition-colors hover:bg-black/5 hover:text-paper-text"
+              className="shrink-0 rounded-control border border-paper-rule px-2 py-0.5 text-meta font-medium text-paper-text-2 transition-colors hover:bg-paper-text/5 hover:text-paper-text"
             >
               Forward
             </button>
@@ -534,6 +598,8 @@ function MessageRow({
                 <FrameNotes message={m} allowRemote={allowRemote} onAllowRemote={onAllowRemote} />
                 <MailFrame message={m} allowRemote={allowRemote} onLink={onLink} />
               </>
+            ) : look === 'plain' ? (
+              <PlainLetter text={m.text} />
             ) : m.from.is_me && m.html_url ? (
               <RichLetter message={m} fallback={<Letter text={m.text} />} />
             ) : (
@@ -555,7 +621,13 @@ function MessageRow({
                   {showQuoted ? 'Hide quoted text' : 'Show quoted text'}
                 </button>
                 {showQuoted && (
-                  <blockquote dir="auto" className="quoted mt-2 text-ui whitespace-pre-line">
+                  <blockquote
+                    dir="auto"
+                    className={cn(
+                      'quoted mt-2 text-ui whitespace-pre-line',
+                      look === 'plain' && 'plain-letter',
+                    )}
+                  >
                     {m.quoted.replace(/^>\s?/gm, '')}
                   </blockquote>
                 )}
@@ -573,7 +645,7 @@ function MessageRow({
                       <button
                         type="button"
                         onClick={() => onOpenAttachment(a.id)}
-                        className="inline-flex max-w-full items-center gap-2 rounded-sheet border border-paper-rule px-2.5 py-1.5 text-ui transition-colors hover:bg-black/5"
+                        className="inline-flex max-w-full items-center gap-2 rounded-sheet border border-paper-rule px-2.5 py-1.5 text-ui transition-colors hover:bg-paper-text/5"
                       >
                         <Paperclip size={14} className="shrink-0 text-paper-text-2" />
                         <span className="truncate">{a.name}</span>
@@ -618,7 +690,7 @@ function FrameNotes({
 }) {
   if (m.remote_images === 0 && m.trackers_blocked === 0) return null;
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-sheet bg-desk/70 px-3 py-2 text-ui text-paper-text-2">
+    <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-sheet bg-paper-text/5 px-3 py-2 text-ui text-paper-text-2">
       {m.remote_images > 0 && (
         <span className="inline-flex items-center gap-2">
           <ImageBroken size={16} aria-hidden="true" />

@@ -1,5 +1,3 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
-
 [package]
 name = "zsm-core"
 version.workspace = true
@@ -11,7 +9,6 @@ publish = false
 
 [features]
 default = []
-# Derive specta::Type on the IPC DTOs so tauri-specta can generate TypeScript.
 specta = ["dep:specta"]
 
 [dependencies]

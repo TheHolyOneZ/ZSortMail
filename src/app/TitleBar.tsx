@@ -170,11 +170,11 @@ export function ResizeEdges() {
   );
 }
 
-export function Frame({ children }: { children: React.ReactNode }) {
+export function Frame({ children, title }: { children: React.ReactNode; title?: React.ReactNode }) {
   if (!isTauri()) return <>{children}</>;
   return (
     <div className="flex h-full flex-col">
-      <TitleBar />
+      <TitleBar>{title}</TitleBar>
       <div className="min-h-0 flex-1">{children}</div>
       <ResizeEdges />
     </div>

@@ -2,6 +2,7 @@ import { BellSimple, CaretDown, Clock, Minus, Paperclip, Trash, X } from '@phosp
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { type NamedAccount, useAccounts } from '@/lib/accounts';
 import { addressLabel } from '@/lib/addresses';
 import { api } from '@/lib/api';
 import type { Address, Draft, DraftInput } from '@/lib/bindings';
@@ -17,6 +18,7 @@ import { Button } from '@/ui/controls';
 import { Dialog } from '@/ui/Dialog';
 import { Menu } from '@/ui/Menu';
 import { Modal } from '@/ui/Modal';
+import { AccountMark } from '../profiles/AccountMark';
 import { Editor } from './Editor';
 import { RecipientField } from './RecipientField';
 
@@ -109,11 +111,31 @@ function title(draft: Draft, to: Address[]): string {
   }
 }
 
+function FromAccount({ account }: { account: NamedAccount }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2 text-ui text-paper-text">
+      <AccountMark account={account} size={18} />
+      <span dir="auto" className="max-w-60 shrink-0 truncate font-medium">
+        {account.name}
+      </span>
+      {account.name !== account.email && (
+        <span dir="ltr" className="truncate text-paper-text-2">
+          {account.email}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function Form({ draft }: { draft: Draft }) {
   const navigate = useNavigate();
   const minimized = useComposer((s) => s.minimized);
   const focus = useComposer((s) => s.focus);
   const { data: settings } = useComposeSettings();
+  const { accounts, active } = useAccounts();
+  const [fromId, setFromId] = useState(draft.account_id);
+  const from = accounts.find((a) => a.id === fromId);
+  const fixedFrom = draft.mode === 'reply' || draft.mode === 'reply_all';
 
   const [to, setTo] = useState(draft.to);
   const [cc, setCc] = useState(draft.cc);
@@ -229,6 +251,20 @@ function Form({ draft }: { draft: Draft }) {
     }
   }
 
+  async function changeFrom(id: number) {
+    if (busy || id === fromId) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.setDraftAccount(draft.id, id);
+      setFromId(id);
+    } catch (e) {
+      setError(String((e as { message?: string }).message ?? e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function unlessNoSubject(go: () => void) {
     if (busy) return;
     if (subject.trim()) go();
@@ -244,10 +280,11 @@ function Form({ draft }: { draft: Draft }) {
       const ticket = await api.sendDraft(draft.id);
       gone.current = true;
       useComposer.getState().close();
+      const elsewhere = accounts.length > 1 && fromId !== active?.id;
       const undoMs = (settings?.undo_seconds ?? 10) * 1000;
       useToasts.getState().push(
         {
-          text: 'Sent.',
+          text: elsewhere ? `Sent from ${from?.name}.` : 'Sent.',
           tone: 'info',
           action:
             undoMs > 0
@@ -263,7 +300,7 @@ function Form({ draft }: { draft: Draft }) {
         },
         Math.max(undoMs, 4000),
       );
-      if (draft.mode === 'new' || draft.mode === 'forward') {
+      if (!elsewhere && (draft.mode === 'new' || draft.mode === 'forward')) {
         const { afterSend, setMailJump } = useUi.getState();
         if (afterSend === 'sent') {
           setMailJump('sent');
@@ -409,6 +446,32 @@ function Form({ draft }: { draft: Draft }) {
             </button>
           </div>
         )}
+        {accounts.length > 1 && from && (
+          <div className="flex items-center gap-2 border-b border-paper-rule px-4 py-1.5">
+            <span className="w-14 shrink-0 text-meta text-paper-text-2">From</span>
+            {fixedFrom ? (
+              <FromAccount account={from} />
+            ) : (
+              <Menu
+                label={`Send from ${from.name}. Change`}
+                align="start"
+                className="min-w-0 flex-1"
+                trigger={
+                  <>
+                    <FromAccount account={from} />
+                    <CaretDown size={10} className="ms-1.5 shrink-0 text-paper-text-2" />
+                  </>
+                }
+                triggerClassName="-ms-1.5 h-7 w-auto max-w-full px-1.5 hover:bg-paper-rule/60!"
+                items={accounts.map((a) => ({
+                  label: a.name,
+                  hint: a.name === a.email ? undefined : a.email,
+                  onSelect: () => void changeFrom(a.id),
+                }))}
+              />
+            )}
+          </div>
+        )}
         <RecipientField
           label="To"
           value={to}
@@ -508,7 +571,7 @@ function Form({ draft }: { draft: Draft }) {
             side="up"
             align="start"
             trigger={<Clock size={17} />}
-            triggerClassName="text-paper-text-2 hover:bg-paper-rule/60 hover:text-paper-text"
+            triggerClassName="text-paper-text-2! hover:bg-paper-rule/60! hover:text-paper-text!"
             items={[
               ...choices.map((c) => ({
                 label: c.label,
@@ -548,7 +611,7 @@ function Form({ draft }: { draft: Draft }) {
                 <CaretDown size={9} />
               </span>
             }
-            triggerClassName="w-11 text-paper-text-2 hover:bg-paper-rule/60 hover:text-paper-text"
+            triggerClassName="w-11 text-paper-text-2! hover:bg-paper-rule/60! hover:text-paper-text!"
             items={REMINDERS.map((r) => ({
               label: r.label,
               onSelect: () => touch(setNudge)(r.days),

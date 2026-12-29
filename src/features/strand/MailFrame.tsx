@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import type { MessageView } from '@/lib/bindings';
+import { usePaperDark } from '@/lib/store';
 import { zsmUrl } from '@/lib/tauri';
 
 export function MailFrame({
@@ -15,6 +16,7 @@ export function MailFrame({
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(96);
   const path = message.html_url;
+  const dark = usePaperDark();
 
   const inlineIds = message.attachments.filter((a) => a.inline).map((a) => a.id);
   const [ready, setReady] = useState(inlineIds.length === 0);
@@ -48,13 +50,14 @@ export function MailFrame({
     return () => window.removeEventListener('message', onMessage);
   }, [onLink]);
 
+  const query = [allowRemote && 'remote=1', dark && 'dark=1'].filter(Boolean).join('&');
   if (!path) return null;
   if (!ready) return <div className="h-24" aria-busy="true" />;
   return (
     <iframe
       ref={frame}
       title={`Message from ${message.from.name}`}
-      src={zsmUrl(allowRemote ? `${path}?remote=1` : path)}
+      src={zsmUrl(query ? `${path}?${query}` : path)}
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
       className="block w-full border-0 bg-paper"

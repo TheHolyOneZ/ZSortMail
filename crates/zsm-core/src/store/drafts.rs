@@ -434,6 +434,24 @@ impl Store {
         Ok(input.id)
     }
 
+    pub fn set_draft_account(&mut self, id: i64, account_id: i64, now: i64) -> Result<()> {
+        let draft = self.get_draft(id)?.ok_or(Error::NotFound("draft"))?;
+        if matches!(draft.mode, DraftMode::Reply | DraftMode::ReplyAll) && draft.account_id != account_id {
+            return Err(Error::Invalid("A reply goes out from the account that got the message".into()));
+        }
+        let known: bool =
+            self.conn()
+                .query_row("SELECT EXISTS (SELECT 1 FROM accounts WHERE id = ?1)", [account_id], |r| r.get(0))?;
+        if !known {
+            return Err(Error::NotFound("account"));
+        }
+        self.conn().execute(
+            "UPDATE drafts SET account_id = ?2, updated_at = ?3 WHERE id = ?1",
+            params![id, account_id, now],
+        )?;
+        Ok(())
+    }
+
     fn draft_attachments(&self, draft_id: i64) -> Result<Vec<DraftAttachment>> {
         let mut stmt = self.conn().prepare_cached(
             "SELECT id, filename, mime_type, size_bytes FROM draft_attachments WHERE draft_id = ?1 ORDER BY id",

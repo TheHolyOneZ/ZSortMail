@@ -51,7 +51,8 @@ pub(crate) fn recompute_conversation(conn: &Connection, id: i64) -> Result<()> {
 }
 
 const SUMMARY_COLUMNS: &str = "c.id, c.subject, c.snippet, c.first_message_at, c.last_message_at, c.message_count,
-    c.unread_count, c.has_attachments, c.last_from_me, c.category";
+    c.unread_count, c.has_attachments, c.last_from_me, c.category,
+    EXISTS (SELECT 1 FROM messages sm WHERE sm.conversation_id = c.id AND sm.starred = 1)";
 
 fn status_of(last_from_me: bool, category: Category) -> ConversationStatus {
     if last_from_me {
@@ -95,6 +96,7 @@ impl Store {
             message_count: u32::try_from(r.get::<_, i64>(5)?).unwrap_or(0),
             unread: u32::try_from(r.get::<_, i64>(6)?).unwrap_or(0),
             has_files: r.get(7)?,
+            starred: r.get(10)?,
             status: status_of(last_from_me, category),
             category,
             others: self.participants_of(id, viewer)?,

@@ -14,7 +14,9 @@ import { useApplyUiPreferences, useUi } from '@/lib/store';
 import { useToasts } from '@/lib/toasts';
 import { Airmail } from '@/ui/Airmail';
 import { Toaster } from '@/ui/Toaster';
+import { AccountInTitle } from '../features/profiles/AccountMark';
 import { ProfileGate } from '../features/profiles/ProfileGate';
+import { RuleDraftHost } from '../features/rules/RuleDraftHost';
 import { Rail } from './Rail';
 import { SyncBanner } from './SyncBanner';
 import { Frame } from './TitleBar';
@@ -75,7 +77,7 @@ export function Shell() {
   }
 
   return (
-    <Frame>
+    <Frame title={<AccountInTitle />}>
       <div
         className="grid h-full"
         style={{
@@ -101,6 +103,7 @@ export function Shell() {
         )}
         <Composer />
         <Palette />
+        <RuleDraftHost />
         <ProfileGate />
         <Toaster />
       </div>

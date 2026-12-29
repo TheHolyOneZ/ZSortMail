@@ -4,7 +4,7 @@ import { shortUrl, tidyText } from '@/lib/tidy';
 
 const URL_PATTERN = /(https?:\/\/[^\s<>"')]+)/g;
 
-function linkify(line: string, shorten = false): ReactNode[] {
+export function linkify(line: string, shorten = false): ReactNode[] {
   return line.split(URL_PATTERN).map((part, i) =>
     i % 2 === 1 ? (
       // biome-ignore lint/suspicious/noArrayIndexKey: static text; the parts never reorder.

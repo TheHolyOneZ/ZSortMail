@@ -1,10 +1,12 @@
 import { Plus, Tag as TagIcon, X } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { act } from '@/lib/actions';
 import { api } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import { useMailSearch } from '@/lib/mailSearch';
 import { useConversationTags, useTags } from '@/lib/queries';
+import { isSystemLabel } from '@/lib/sidebar';
 import { toastError } from '@/lib/toasts';
 
 export function TagBar({ conversationId }: { conversationId: number }) {
@@ -13,27 +15,45 @@ export function TagBar({ conversationId }: { conversationId: number }) {
   const { data: known = [] } = useTags();
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState('');
+  const [active, setActive] = useState(-1);
+  const list = useRef<HTMLUListElement>(null);
   const search = useMailSearch((s) => s.set);
   const suggestions = known
-    .filter((k) => k.local && !tags.some((t) => t.id === k.id))
+    .filter((k) => !isSystemLabel(k.name) && k.name.length <= 40)
+    .filter((k) => !tags.some((t) => t.name.toLowerCase() === k.name.toLowerCase()))
     .filter((k) => k.name.toLowerCase().includes(text.trim().toLowerCase()))
-    .slice(0, 5);
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   const open = (name: string) => {
     search(`label:${/\s/.test(name) ? `"${name}"` : name}`);
     void navigate({ to: '/river' });
   };
 
+  function stop() {
+    setAdding(false);
+    setText('');
+    setActive(-1);
+  }
+
+  function move(by: number) {
+    if (suggestions.length === 0) return;
+    const next =
+      active < 0 && by < 0
+        ? suggestions.length - 1
+        : (active + by + suggestions.length) % suggestions.length;
+    setActive(next);
+    list.current?.children[next]?.scrollIntoView({ block: 'nearest' });
+  }
+
   async function add(name: string) {
     const value = name.trim();
     if (!value) return;
-    setText('');
-    setAdding(false);
+    stop();
     await act(() => api.tagConversation(conversationId, value));
   }
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
       {tags.map((t) => (
         <span
           key={t.id}
@@ -67,36 +87,49 @@ export function TagBar({ conversationId }: { conversationId: number }) {
           className="relative"
           onSubmit={(e) => {
             e.preventDefault();
-            void add(text);
+            void add(suggestions[active]?.name ?? text);
           }}
         >
           <input
             aria-label="New tag"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              setActive(-1);
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
                 e.stopPropagation();
-                setAdding(false);
-                setText('');
+                stop();
+              } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                move(e.key === 'ArrowDown' ? 1 : -1);
               }
             }}
-            onBlur={() => !text.trim() && setAdding(false)}
-            placeholder="Tag name"
+            onBlur={() => !text.trim() && stop()}
+            autoComplete="off"
+            placeholder="Pick or type a tag"
             // biome-ignore lint/a11y/noAutofocus: opened by the button that was just pressed.
             autoFocus
             maxLength={40}
-            className="h-6 w-32 rounded-full border border-blue bg-sheet px-2.5 text-meta outline-none"
+            className="h-6 w-40 rounded-full border border-blue bg-sheet px-2.5 text-meta outline-none"
           />
-          {suggestions.length > 0 && text.trim() !== '' && (
-            <ul className="absolute top-full left-0 z-20 mt-1 min-w-36 rounded-control bg-sheet py-1 shadow-lift">
-              {suggestions.map((s) => (
+          {suggestions.length > 0 && (
+            <ul
+              ref={list}
+              aria-label="Your labels"
+              className="scroll-y max-h-56 absolute top-full left-0 z-20 mt-1 min-w-40 rounded-control bg-sheet py-1 shadow-lift"
+            >
+              {suggestions.map((s, i) => (
                 <li key={s.id}>
                   <button
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => void add(s.name)}
-                    className="block w-full px-3 py-1 text-left text-ui hover:bg-hover"
+                    className={cn(
+                      'block w-full max-w-60 truncate px-3 py-1 text-left text-ui hover:bg-hover',
+                      i === active && 'bg-hover',
+                    )}
                   >
                     {s.name}
                   </button>

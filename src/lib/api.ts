@@ -80,6 +80,8 @@ export const api = {
     commands.markConversationRead(id, read),
   setMessageStarred: (id: number, starred: boolean): Promise<null> =>
     commands.setMessageStarred(id, starred),
+  setConversationStarred: (id: number, starred: boolean): Promise<null> =>
+    commands.setConversationStarred(id, starred),
   setPersonPinned: (id: number, pinned: boolean): Promise<null> =>
     commands.setPersonPinned(id, pinned),
   setPersonNotes: (id: number, notes: string): Promise<null> => commands.setPersonNotes(id, notes),
@@ -155,6 +157,8 @@ export const api = {
     messageId: number | null = null,
   ): Promise<Prefilled> => commands.replyDraft(conversationId, mode, messageId),
   saveDraft: (input: DraftInput): Promise<number> => commands.saveDraft(input),
+  setDraftAccount: (id: number, account: number): Promise<null> =>
+    commands.setDraftAccount(id, account),
   getDraft: (id: number): Promise<Draft | null> => commands.getDraft(id),
   listDrafts: (): Promise<Draft[]> => commands.listDrafts(),
   deleteDraft: (id: number): Promise<null> => commands.deleteDraft(id),

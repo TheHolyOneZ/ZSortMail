@@ -90,16 +90,17 @@ impl Store {
     }
 
     pub fn list_tags(&self) -> Result<Vec<Tag>> {
-        let mut stmt = self.conn().prepare_cached(
+        let mut stmt = self.conn().prepare_cached(&format!(
             "SELECT COALESCE(MIN(CASE WHEN l.provider_id LIKE 'zsm:%' THEN l.id END), MIN(l.id)), MIN(l.name),
                     MAX(l.provider_id LIKE 'zsm:%'),
                     COUNT(DISTINCT m.conversation_id)
              FROM labels l
              JOIN message_labels ml ON ml.label_id = l.id
              JOIN messages m ON m.id = ml.message_id
-             WHERE l.kind = 'user'
+             WHERE l.kind = 'user'{}
              GROUP BY l.name COLLATE NOCASE ORDER BY COUNT(DISTINCT m.conversation_id) DESC, MIN(l.name) COLLATE NOCASE",
-        )?;
+            self.in_account("l")
+        ))?;
         let rows = stmt.query_map([], |r| {
             Ok(Tag {
                 id: r.get(0)?,

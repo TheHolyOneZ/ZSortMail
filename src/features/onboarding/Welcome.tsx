@@ -54,7 +54,7 @@ export function Welcome() {
             <div className="mt-5 border-t border-paper-rule pt-4">
               <Button
                 variant="quiet"
-                className="-ms-3 h-9 px-3 text-ui text-paper-text hover:bg-black/5"
+                className="-ms-3 h-9 px-3 text-ui text-paper-text hover:bg-paper-text/5"
                 onClick={() => void tryDemo()}
                 disabled={busy}
               >
@@ -71,7 +71,7 @@ export function Welcome() {
               </p>
             )}
           </div>
-          <div className="flex flex-col justify-center border-t border-paper-rule bg-black/[0.03] px-8 py-7 md:border-s md:border-t-0">
+          <div className="flex flex-col justify-center border-t border-paper-rule bg-paper-text/[0.03] px-8 py-7 md:border-s md:border-t-0">
             <h2 className="text-name font-semibold">Use your own mail</h2>
             <p className="mt-1 mb-4 text-ui text-paper-text-2">
               No ZSortMail server: your mail is stored on this computer and goes only between here

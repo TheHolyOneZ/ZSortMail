@@ -1,3 +1,4 @@
+import { Star } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import type { ConversationRow } from '@/lib/bindings';
@@ -50,6 +51,7 @@ export function ConversationLine({
       onContextMenu={onContextMenu(() =>
         conversationMenu(c, {
           open,
+          sender: personId === null ? undefined : { id: personId, name: row.person_name },
           writeTo:
             personId === null
               ? undefined
@@ -83,6 +85,15 @@ export function ConversationLine({
               {unread && <span className="sr-only">Unread. </span>}
               {row.person_name}
             </span>
+            {c.starred && (
+              <Star
+                size={13}
+                weight="fill"
+                role="img"
+                aria-label="Starred"
+                className="shrink-0 self-center text-[#b7791f]"
+              />
+            )}
             <span
               className={cn(
                 'ml-auto shrink-0 text-meta tabular',

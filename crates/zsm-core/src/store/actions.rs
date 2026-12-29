@@ -127,6 +127,39 @@ impl Store {
                 &serde_json::json!({ "message_id": provider_id, "add": add, "remove": remove }),
                 now,
             )?;
+            recompute_conversation(tx, conversation_id)?;
+            Ok(Touched { people: people_of(tx, conversation_id)?, conversations: vec![conversation_id] })
+        })
+    }
+
+    pub fn set_conversation_starred(&mut self, conversation_id: i64, starred: bool, now: i64) -> Result<Touched> {
+        self.in_transaction(|tx| {
+            let account_id: i64 = tx
+                .query_row("SELECT account_id FROM conversations WHERE id = ?1", [conversation_id], |r| r.get(0))
+                .optional()?
+                .ok_or(Error::NotFound("conversation"))?;
+            let sql = if starred {
+                "SELECT id, provider_id FROM messages WHERE conversation_id = ?1 ORDER BY sent_at DESC, id DESC LIMIT 1"
+            } else {
+                "SELECT id, provider_id FROM messages WHERE conversation_id = ?1 AND starred = 1 ORDER BY id"
+            };
+            let messages: Vec<(i64, String)> = {
+                let mut stmt = tx.prepare_cached(sql)?;
+                stmt.query_map([conversation_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+                    .collect::<std::result::Result<_, _>>()?
+            };
+            let (add, remove) = if starred { (vec!["STARRED"], vec![]) } else { (vec![], vec!["STARRED"]) };
+            for (id, provider_id) in messages {
+                tx.execute("UPDATE messages SET starred = ?1 WHERE id = ?2", params![starred, id])?;
+                enqueue(
+                    tx,
+                    account_id,
+                    "message_modify",
+                    &serde_json::json!({ "message_id": provider_id, "add": add, "remove": remove }),
+                    now,
+                )?;
+            }
+            recompute_conversation(tx, conversation_id)?;
             Ok(Touched { people: people_of(tx, conversation_id)?, conversations: vec![conversation_id] })
         })
     }

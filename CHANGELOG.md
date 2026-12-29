@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.1.8
+
+Several accounts, starring, dark messages and labels, from the eighth round of issues.
+
+- With two or more accounts, the account you are in is always named: above the list in Mail, in the title bar and in the sidebar. Each account has its own colour, which you still see when the sidebar is collapsed. (#27)
+- Settings, Accounts: give an account a name of your own, like Work or Shop. Only you see it. (#27)
+- The composer has a From line when you have more than one account. Pick another account for a new message or a forward. A reply shows its account and always goes out from the one that got the message. (#28)
+- Right-click a conversation or a person, or press the address in a message, and choose Create a rule. The rule opens with the sender filled in. (#29)
+- The labels in Mail and in Settings are only those of the account you are in. Before, labels of the other account showed up too. (#30)
+- The Tag field lists the labels you already have as soon as you open it. Pick one with the mouse or the arrow keys, or type a new one. (#31)
+- A conversation opens at the beginning of the first unread message, or of the newest one when everything is read. Before, it opened at the very end. (#32)
+- In a rule, Archive and Move to trash can no longer both be on, because trash always won. The same goes for letting a sender in and blocking them. (#33)
+- Star a conversation from the list, the right-click menu, the top of the conversation or with Shift+S (S in the Gmail and Superhuman key sets). Starred conversations show a star in the list. (#34)
+- The Google setup guide says that "not verified" and "Your app requires verification" are normal for your own project. (#35)
+- Dark paper: with a dark theme, messages, the original view and the composer can be dark too. Switch it with the moon above a conversation or in Settings, Appearance. (#36)
+- Plain text: a third way to read a message next to Letter and Original, with nothing shortened or folded away. (#37)
+- The examples on an empty Rules page fill in their search again.
+- Icons in the composer and the notes about blocked images are readable in dark themes.
+- Updated libraries with known security problems, among them the one that cleans HTML mail.
+- Version 0.1.8.
+
 ## 0.1.7
 
 Adding a second Gmail address, from the seventh round of issues.

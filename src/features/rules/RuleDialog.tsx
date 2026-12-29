@@ -4,10 +4,18 @@ import type { Rule, RuleAction } from '@/lib/bindings';
 import { now } from '@/lib/clock';
 import { formatListTime, plural } from '@/lib/format';
 import { usePreview } from '@/lib/queries';
+import type { RuleStart } from '@/lib/ruleDraft';
 import { toastError } from '@/lib/toasts';
 import { Button } from '@/ui/controls';
 import { Dialog } from '@/ui/Dialog';
 import { Choice, Field, Modal, Section } from '@/ui/Modal';
+
+const EITHER: Partial<Record<RuleAction['type'], RuleAction['type']>> = {
+  archive: 'trash',
+  trash: 'archive',
+  allow: 'block',
+  block: 'allow',
+};
 
 type Simple = Exclude<RuleAction['type'], 'label'>;
 
@@ -16,7 +24,10 @@ export const ACTION_LABELS: Record<Simple | 'label', { label: string; hint: stri
   mark_read: { label: 'Mark as read', hint: '' },
   star: { label: 'Star it', hint: '' },
   hide: { label: 'Hide it', hint: 'Out of lists, search and notifications.' },
-  trash: { label: 'Move to trash', hint: 'Nothing is deleted for good.' },
+  trash: {
+    label: 'Move to trash',
+    hint: 'Instead of Archive. Gmail empties its Trash after 30 days.',
+  },
   label: { label: 'Add a label', hint: 'A tag you can search for with label:' },
   allow: { label: 'Let the sender into People', hint: 'Skips the New senders deck.' },
   block: { label: 'Block the sender', hint: 'Their mail goes to Spam.' },
@@ -62,11 +73,15 @@ export function describeActions(actions: RuleAction[]): string {
 export function RuleDialog({
   open,
   onClose,
+  onSaved,
   editing,
+  start,
 }: {
   open: boolean;
   onClose: () => void;
+  onSaved?: () => void;
   editing?: Rule;
+  start?: Partial<RuleStart>;
 }) {
   return (
     <Dialog
@@ -75,17 +90,29 @@ export function RuleDialog({
       label={editing ? 'Edit rule' : 'New rule'}
       className="[--dialog-w:600px]"
     >
-      <RuleForm onClose={onClose} editing={editing} />
+      <RuleForm onClose={onClose} onSaved={onSaved} editing={editing} start={start} />
     </Dialog>
   );
 }
 
-function RuleForm({ onClose, editing }: { onClose: () => void; editing?: Rule }) {
-  const [name, setName] = useState(editing?.name ?? '');
-  const [query, setQuery] = useState(editing?.query ?? '');
-  const [chosen, setChosen] = useState<Set<Simple | 'label'>>(
-    () => new Set(editing?.actions.map((a) => a.type) ?? []),
-  );
+function RuleForm({
+  onClose,
+  onSaved,
+  editing,
+  start,
+}: {
+  onClose: () => void;
+  onSaved?: () => void;
+  editing?: Rule;
+  start?: Partial<RuleStart>;
+}) {
+  const [name, setName] = useState(editing?.name ?? start?.name ?? '');
+  const [query, setQuery] = useState(editing?.query ?? start?.query ?? '');
+  const [chosen, setChosen] = useState<Set<Simple | 'label'>>(() => {
+    const types = new Set(editing?.actions.map((a) => a.type) ?? []);
+    if (types.has('trash')) types.delete('archive');
+    return types;
+  });
   const [labelName, setLabelName] = useState(() => {
     const l = editing?.actions.find((a) => a.type === 'label');
     return l && l.type === 'label' ? l.name : '';
@@ -98,7 +125,11 @@ function RuleForm({ onClose, editing }: { onClose: () => void; editing?: Rule })
   function toggle(type: Simple | 'label') {
     setChosen((prev) => {
       const next = new Set(prev);
-      if (!next.delete(type)) next.add(type);
+      if (!next.delete(type)) {
+        next.add(type);
+        const other = EITHER[type];
+        if (other) next.delete(other);
+      }
       return next;
     });
   }
@@ -118,6 +149,7 @@ function RuleForm({ onClose, editing }: { onClose: () => void; editing?: Rule })
         stop,
       });
       onClose();
+      onSaved?.();
     } catch (e) {
       toastError(e);
       setSaving(false);

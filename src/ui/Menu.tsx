@@ -128,7 +128,7 @@ export function Menu({
           )}
         >
           {items.map((item, i) => (
-            <div key={item.label} role="none">
+            <div key={`${item.label} ${item.hint ?? ''}`} role="none">
               {item.separated && <hr className="my-1 h-px border-0 bg-rule" />}
               <button
                 type="button"
@@ -147,7 +147,7 @@ export function Menu({
                   item.disabled && 'opacity-45',
                 )}
               >
-                <span className="flex-1">{item.label}</span>
+                <span className="flex-1 whitespace-nowrap">{item.label}</span>
                 {item.hint && <span className="text-meta text-text-2">{item.hint}</span>}
               </button>
             </div>

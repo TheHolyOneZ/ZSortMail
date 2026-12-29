@@ -1,47 +1,22 @@
-import { accountLabel } from '@/lib/accounts';
-import { cn } from '@/lib/cn';
-import { profileKey } from '@/lib/profiles';
-import { useAppState } from '@/lib/queries';
+import { useAccounts } from '@/lib/accounts';
 import { useUi } from '@/lib/store';
-import { Select } from '@/ui/Select';
+import { AccountMark, AccountPicker } from './AccountMark';
 
 export function ProfileSwitcher({ open }: { open: boolean }) {
-  const accounts = useAppState().data?.accounts ?? [];
-  const active = useUi((s) => s.profiles.active);
+  const { accounts, active } = useAccounts();
   const switchProfile = useUi((s) => s.switchProfile);
-  if (accounts.length < 2) return null;
-  const options = accounts.map((a) => ({
-    value: profileKey(a.email),
-    label: accountLabel(a),
-  }));
-  const current = options.find((o) => o.value === active) ?? options[0];
-  if (!current) return null;
-
-  if (!open) {
-    const next =
-      options[(options.findIndex((o) => o.value === current.value) + 1) % options.length];
-    return (
-      <button
-        type="button"
-        title={`Profile: ${current.label}. Switch to ${next?.label}.`}
-        aria-label={`Profile ${current.label}. Switch profile`}
-        onClick={() => next && switchProfile(next.value)}
-        className={cn(
-          'mb-3 grid size-[32px] place-items-center rounded-full bg-text text-meta font-semibold text-sheet',
-        )}
-      >
-        {current.label.slice(0, 1).toUpperCase()}
-      </button>
-    );
-  }
+  if (accounts.length < 2 || !active) return null;
+  if (open) return <AccountPicker label="Profile" className="mb-3" />;
+  const next = accounts[(accounts.indexOf(active) + 1) % accounts.length];
   return (
-    <Select
-      label="Profile"
-      size="sm"
-      className="mb-3 w-full"
-      value={current.value}
-      onChange={switchProfile}
-      options={options}
-    />
+    <button
+      type="button"
+      title={`Profile: ${active.name}. Switch to ${next?.name}.`}
+      aria-label={`Profile ${active.name}. Switch profile`}
+      onClick={() => next && switchProfile(next.key)}
+      className="mb-3 rounded-full"
+    >
+      <AccountMark account={active} size={32} />
+    </button>
   );
 }

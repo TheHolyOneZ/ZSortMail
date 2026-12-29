@@ -13,6 +13,7 @@ export type ActionId =
   | 'hide'
   | 'unread'
   | 'snooze'
+  | 'star'
   | 'sidebar';
 
 export interface ActionInfo {
@@ -36,6 +37,7 @@ export const ACTIONS: ActionInfo[] = [
   { id: 'hide', label: 'Hide conversation', group: 'Sort' },
   { id: 'unread', label: 'Mark as unread', group: 'Sort' },
   { id: 'snooze', label: 'Snooze until tomorrow morning', group: 'Sort' },
+  { id: 'star', label: 'Star or remove the star', group: 'Sort' },
   { id: 'sidebar', label: 'Show or hide the sidebar', group: 'Window' },
 ];
 
@@ -66,6 +68,7 @@ export const PRESETS: {
       hide: 'h',
       unread: 'u',
       snooze: 's',
+      star: 'Shift+S',
       sidebar: 'Ctrl+B',
     },
   },
@@ -88,6 +91,7 @@ export const PRESETS: {
       hide: 'Shift+H',
       unread: 'Shift+U',
       snooze: 'b',
+      star: 's',
       sidebar: 'Ctrl+B',
     },
   },
@@ -110,6 +114,7 @@ export const PRESETS: {
       hide: 'Shift+H',
       unread: 'u',
       snooze: 'h',
+      star: 'Shift+S',
       sidebar: 'Ctrl+B',
     },
   },
@@ -132,6 +137,7 @@ export const PRESETS: {
       hide: 'Shift+H',
       unread: 'u',
       snooze: 's',
+      star: 'Shift+S',
       sidebar: 'Ctrl+B',
     },
   },

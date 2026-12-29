@@ -21,7 +21,10 @@ export function useContextMenu(): {
         return;
       e.preventDefault();
       e.stopPropagation();
-      const { clientX: x, clientY: y } = e;
+      const box = e.currentTarget.getBoundingClientRect();
+      const keyboard = e.clientX === 0 && e.clientY === 0;
+      const x = keyboard ? box.left : e.clientX;
+      const y = keyboard ? box.bottom : e.clientY;
       void Promise.resolve(items()).then((list) => {
         if (list.length > 0) setOpen({ x, y, items: list });
       });

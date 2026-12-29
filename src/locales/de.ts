@@ -102,6 +102,11 @@ export const de: Catalog = {
 
   'set.sidebar_intro':
     'Zeige nur die Tabs, die du brauchst, in deiner Reihenfolge. Einstellungen bleibt immer.',
+  'set.dark_paper': 'Dunkles Papier für Nachrichten',
+  'set.dark_paper_hint':
+    'Bei einem dunklen Design werden auch Briefe, die Originalansicht und der Editor dunkel. Der Mond über einer Unterhaltung schaltet es ebenfalls um.',
+  'set.account_name': 'Name in ZSortMail',
+  'set.account_name_hint': 'Nur du siehst ihn. Er wird nicht mitgeschickt.',
   'set.density': 'Dichte',
   'set.density_hint': 'Kompakt zeigt mehr Personen und Unterhaltungen auf einmal.',
   'set.comfortable': 'Komfortabel',

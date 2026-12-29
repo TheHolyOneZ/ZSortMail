@@ -47,6 +47,13 @@ impl Core {
         Ok(())
     }
 
+    pub fn set_conversation_starred(&self, conversation_id: i64, starred: bool) -> Result<()> {
+        let now = self.now_ms();
+        let touched = self.with_store(|s| Ok(s.set_conversation_starred(conversation_id, starred, now)?))?;
+        self.touched(&touched);
+        Ok(())
+    }
+
     pub fn set_person_pinned(&self, person_id: i64, pinned: bool) -> Result<()> {
         let touched = self.with_store(|s| Ok(s.set_person_pinned(person_id, pinned)?))?;
         self.touched(&touched);

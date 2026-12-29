@@ -1,10 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/*
- * Component styles that are awkward as utilities. They live in @layer components so
- * Tailwind utilities on the same element can still override them.
- */
 @layer components {
-  /* A paper sheet: a message, the composer. Squarer than controls on purpose. */
   .sheet {
     background: var(--paper);
     color: var(--paper-text);
@@ -16,14 +10,12 @@
     background: var(--mine);
   }
 
-  /* Unread: an edge in the sender's ink. */
   .sheet[data-unread="true"] {
     box-shadow:
       inset 3px 0 0 var(--stamp, var(--blue)),
       var(--e1);
   }
 
-  /* Letter mode: message text set in the reading face. */
   .letter {
     font-family: var(--font-read);
     font-size: 16px;
@@ -74,6 +66,21 @@
     white-space: pre-wrap;
   }
 
+  .plain-letter {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    user-select: text;
+  }
+
+  .plain-letter a {
+    color: var(--paper-blue);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
   .quoted {
     border-inline-start: 2px solid var(--paper-rule);
     padding-inline-start: 12px;
@@ -81,7 +88,6 @@
     user-select: text;
   }
 
-  /* The strand: a line down a gutter, one knot (stamp) per message. */
   .strand {
     --gutter: 52px;
     --strand-line: var(--rule-strong);
@@ -99,8 +105,6 @@
     justify-content: center;
   }
 
-  /* One segment per row, so a 300-message conversation can be virtualized later. It is a
-     real element (not a pseudo-element) so the draw animation can scale it. */
   .strand-line {
     position: absolute;
     left: 50%;
@@ -113,7 +117,6 @@
     transform-origin: top;
   }
 
-  /* A long silence turns the line dashed. */
   .strand-row[data-long="true"] .strand-line {
     top: 0;
     background: repeating-linear-gradient(
@@ -123,7 +126,6 @@
     );
   }
 
-  /* Airmail stripe: where something needs you. Static unless data-moving is set. */
   .airmail {
     position: relative;
     overflow: hidden;
@@ -154,7 +156,6 @@
     }
   }
 
-  /* Rows in long lists: skip rendering when off screen. */
   .skip-offscreen {
     content-visibility: auto;
     contain-intrinsic-size: auto 72px;
@@ -162,8 +163,6 @@
 }
 
 @layer components {
-  /* Modal dialogs use the native element: focus is trapped, Escape closes it, and the rest
-     of the page is inert, all without script. */
   dialog.zsm-dialog {
     border: 0;
     padding: 0;
@@ -182,7 +181,6 @@
     animation: zsm-dialog-in var(--dur-quick) var(--ease-settle);
   }
 
-  /* The style is the person's choice (Settings, Animations). */
   :root[data-dialog-anim="rise"] dialog.zsm-dialog[open] {
     animation: zsm-dialog-rise var(--dur-base) var(--ease-settle);
   }
@@ -220,7 +218,6 @@
     }
   }
 
-  /* Reduced motion: state changes are instant. */
   @media (prefers-reduced-motion: reduce) {
     dialog.zsm-dialog[open],
     dialog.zsm-dialog[open]::backdrop {
@@ -266,8 +263,6 @@
 }
 
 @layer components {
-  /* The airmail edge: a thin diagonal-striped bar down the side of something that needs you,
-     like an urgent watch. Static; it never animates. */
   .airmail-edge {
     position: relative;
   }
@@ -289,7 +284,6 @@
 }
 
 @layer components {
-  /* The composer: a sheet of paper on the desk, with the airmail stripe along its top edge. */
   .composer {
     background: var(--paper);
     color: var(--paper-text);
@@ -308,7 +302,6 @@
     );
   }
 
-  /* What is typed is set in the reading face, like the letters it will become. */
   .composer-editor {
     min-height: 10rem;
     padding: 0.75rem 1rem 1rem;
@@ -358,7 +351,6 @@
     text-underline-offset: 2px;
   }
 
-  /* A file being dragged over the composer. */
   .composer[data-dragging="true"] {
     outline: 2px dashed var(--paper-blue);
     outline-offset: -6px;
@@ -379,7 +371,6 @@
 }
 
 @layer components {
-  /* The airmail stripe along the foot of the title bar, thin and still. */
   .airmail-edge-bottom {
     background: repeating-linear-gradient(
       -45deg,
@@ -393,8 +384,6 @@
 }
 
 @layer components {
-  /* The panel of a dialog: paper-weight surface, a hairline edge so it holds against the
-     scrim in both themes, and the same lift as other sheets. */
   .modal {
     background: var(--sheet);
     color: var(--text);
@@ -403,7 +392,6 @@
     box-shadow: var(--e3);
   }
 
-  /* Form controls: one look for text, selects, dates and areas, following the theme. */
   .field,
   .modal input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   .modal select,
@@ -466,7 +454,6 @@
 }
 
 @layer components {
-  /* Stand-ins for content that is on its way: a soft band moving across, by transform only. */
   .skeleton {
     position: relative;
     overflow: hidden;
@@ -494,7 +481,6 @@
     }
   }
 
-  /* An unknown amount of work: a short stripe sweeps back and forth. */
   .sync-sweep {
     animation: zsm-sweep 1.3s ease-in-out infinite alternate;
   }
@@ -517,8 +503,6 @@
 }
 
 @layer components {
-  /* Checkboxes and radios, drawn by the app so they follow the theme and animate. Elements
-     marked sr-only (custom chips and swatches that draw their own state) keep the native box. */
   input[type="checkbox"]:not(.sr-only):not(.toggle-input):not([role="switch"]),
   input[type="radio"]:not(.sr-only) {
     appearance: none;
@@ -561,7 +545,6 @@
     border-color: var(--blue);
   }
 
-  /* The tick draws itself; the radio's dot grows. */
   input[type="checkbox"]:not(.sr-only):not(.toggle-input):not([role="switch"])::after {
     content: "";
     width: 10px;

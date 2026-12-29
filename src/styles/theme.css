@@ -1,8 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/*
- * Tailwind theme. The default palette, fonts, radii and shadows are removed on purpose,
- * so classes like bg-indigo-500 or rounded-2xl do not exist. Everything maps to tokens.css.
- */
 @theme inline {
   --color-*: initial;
   --color-desk: var(--desk);
@@ -44,7 +39,6 @@
   --font-read: "Literata Variable", Georgia, "Times New Roman", serif;
   --default-font-family: var(--font-ui);
 
-  /* Type scale: meta, ui, body, name, title, display. */
   --text-*: initial;
   --text-meta: 12px;
   --text-meta--line-height: 1.35;
@@ -61,7 +55,6 @@
   --text-read: 16px;
   --text-read--line-height: 1.62;
 
-  /* Radius hierarchy: panes 0, sheets 4, controls 8, popovers 12, counters full. */
   --radius-*: initial;
   --radius-sheet: 4px;
   --radius-control: 8px;
@@ -74,7 +67,6 @@
   --shadow-lift: var(--e2);
   --shadow-pop: var(--e3);
 
-  /* Easings live in tokens.css (--ease-settle, --ease-stamp, --ease-fold). */
   --default-transition-duration: 160ms;
   --default-transition-timing-function: var(--ease-settle);
 }

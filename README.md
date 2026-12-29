@@ -91,10 +91,11 @@ It is pre-release software. It has been used every day on Linux, against real Gm
 **Reading**
 
 - The conversation is a strand. Quoted history is folded away, old read messages collapse to a line, and long threads stay quick.
-- Read it as a clean letter or as the original HTML. HTML is cleaned when it arrives and shown in a sandbox that cannot reach the network or the app.
+- Opens at the first unread message. With a dark theme, messages can be dark as well.
+- Read it as a clean letter, as plain text or as the original HTML. HTML is cleaned when it arrives and shown in a sandbox that cannot reach the network or the app.
 - Remote images are blocked until you allow them, tracking pixels are removed and counted, and a link whose text says one thing and goes somewhere else asks first.
 - Every file a person has ever sent, in one place, with previews for images, PDFs, Excel (.xlsx), CSV and Word (.docx) files, and plain text. A timeline tab interleaves all the messages.
-- Tags, snooze, and a Mail screen with mailboxes, labels, select-all and shift-click ranges. Labels you do not use can be hidden from the sidebar with the eye on hover or in Settings; Gmail's own labels, like the star colours, are left out.
+- Tags, stars, snooze, and a Mail screen with mailboxes, labels, select-all and shift-click ranges. Labels you do not use can be hidden from the sidebar with the eye on hover or in Settings; Gmail's own labels, like the star colours, are left out.
 
 **Writing**
 
@@ -108,7 +109,7 @@ It is pre-release software. It has been used every day on Linux, against real Gm
 
 - Hide a message, a person or a whole domain, optionally for a while. Hiding is local, the Hidden tab brings things back, and a hidden person can still be written to.
 - Block moves a sender's mail to Spam. Mute stops notifications from one person.
-- Rules and saved searches share one search language, with a preview and undo.
+- Rules and saved searches share one search language, with a preview and undo. Right-click a conversation or a person to start a rule for that sender.
 - Newsletters, receipts and automated mail are told apart from people, and a one-click unsubscribe is checked before it is used.
 - Undo works for nearly everything, fifty steps deep.
 
@@ -123,7 +124,7 @@ One language everywhere: `from:maya has:attachment newer_than:30d`, `"launch che
 
 **Several accounts**
 
-Link as many Gmail accounts as you like, all through the one Google setup. Each is a profile with its own theme, density, animations, shortcuts and sidebar, or switch on one shared set. Lists, search, counts and the account you write from follow the profile you are in.
+Link as many Gmail accounts as you like, all through the one Google setup. Each is a profile with its own theme, density, animations, shortcuts and sidebar, or switch on one shared set. Lists, labels, search and counts follow the profile you are in. Give each account a name and tell them apart by colour, and pick the sender in the composer.
 
 **Make it yours**
 
@@ -162,7 +163,7 @@ Google only lets an app read Gmail through a client that its owner registers, an
 6. Under <a href="https://console.cloud.google.com/auth/clients">Clients</a>, create a client of type Desktop app. Any other type fails later.
 7. Paste the Client ID and Client secret into ZSortMail, or paste the JSON file Google lets you download and both fill in. Then link the account.
 
-When your browser opens Google it will say the app is not verified. That is expected for your own client: press Advanced, then Go to ZSortMail. Keep the Gmail box ticked on the permissions screen; without it nothing can sync, and ZSortMail will tell you if that happened. While the project is in Testing, Google ends the sign-in after 7 days and ZSortMail shows a Link again button. To stop that, open Audience in the Google Cloud console, press Publish app and confirm, then link again once. If Publish app stays greyed out, you can stay in Testing and link again once a week.
+When your browser opens Google it will say the app is not verified. That is expected for your own client: press Advanced, then Go to ZSortMail. The notes about verification on the Data access page are normal too, there is nothing to submit. Keep the Gmail box ticked on the permissions screen; without it nothing can sync, and ZSortMail will tell you if that happened. While the project is in Testing, Google ends the sign-in after 7 days and ZSortMail shows a Link again button. To stop that, open Audience in the Google Cloud console, press Publish app and confirm, then link again once. If Publish app stays greyed out, you can stay in Testing and link again once a week.
 
 You set this up once. More Gmail addresses use the same client: add them as test users under Audience, then press Add another Gmail account in Settings, Accounts.
 
@@ -183,7 +184,7 @@ You set this up once. More Gmail addresses use the same client: add them as test
 | `e` | Archive               | `Ctrl` or `Cmd` `Z` | Undo                          |
 | `#` | Move to trash         | `Ctrl` or `Cmd` `B` | Hide or show the sidebar      |
 | `h` | Hide                  | `u`                 | Mark unread                   |
-| `s` | Snooze until tomorrow |                     |                               |
+| `s` | Snooze until tomorrow | `Shift` `S`         | Star or remove the star       |
 
 These are the default set. Settings has the Gmail, Superhuman and Vim sets and lets you change any one key.
 

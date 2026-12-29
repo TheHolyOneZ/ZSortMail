@@ -189,6 +189,13 @@ impl Core {
         Ok(now)
     }
 
+    pub fn set_draft_account(&self, id: i64, account_id: i64) -> Result<()> {
+        let now = self.now_ms();
+        self.with_store(|s| Ok(s.set_draft_account(id, account_id, now)?))?;
+        self.changed("drafts", vec![id]);
+        Ok(())
+    }
+
     pub fn draft(&self, id: i64) -> Result<Option<Draft>> {
         self.with_store(|s| Ok(s.get_draft(id)?))
     }

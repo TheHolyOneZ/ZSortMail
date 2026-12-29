@@ -12,6 +12,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useAccounts } from '@/lib/accounts';
 import { act } from '@/lib/actions';
 import { api } from '@/lib/api';
 import type { BulkAction, Category, ConversationRow } from '@/lib/bindings';
@@ -30,6 +31,7 @@ import { Button, Chip, IconButton, SearchField } from '@/ui/controls';
 import { Dialog } from '@/ui/Dialog';
 import { Field, Modal } from '@/ui/Modal';
 import { SyncNotice } from '@/ui/SyncNotice';
+import { AccountPicker } from '../profiles/AccountMark';
 import { StrandView } from '../strand/StrandView';
 import { ConversationLine } from '../today/ConversationLine';
 import { SnoozeMenu } from '../today/SnoozeMenu';
@@ -101,6 +103,18 @@ export function MailScreen() {
   }, [jump, setJump, setQuery]);
   const [reading, setReading] = useState<{ id: number; person: number | null } | null>(null);
   const wide = useWide();
+  const account = useAccounts().active?.key;
+  const shownAccount = useRef(account);
+  useEffect(() => {
+    if (shownAccount.current === account) return;
+    const switched = shownAccount.current !== undefined;
+    shownAccount.current = account;
+    if (!switched) return;
+    setBox((b) => (b.startsWith('label:') ? 'inbox' : b));
+    setReading(null);
+    setPicked(new Set());
+    setLimit(PAGE);
+  }, [account]);
   const { data: allTags = [] } = useTags();
   const sidebar = cleanSidebar(useUi((u) => u.sidebar));
   const setSidebar = useUi((u) => u.setSidebar);
@@ -257,6 +271,7 @@ export function MailScreen() {
         )}
       </nav>
       <div className="scroll-y min-w-0 flex-1 bg-pane px-6 py-6">
+        <AccountPicker label="Account" size="md" className="mb-4" />
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-title font-semibold tracking-[-0.01em]">{t('mail.title')}</h1>
           <Button variant="primary" onClick={() => void compose()}>
@@ -386,6 +401,15 @@ export function MailScreen() {
                 meta={formatListTime(row.conversation.last_at, now())}
                 actions={
                   <>
+                    <IconButton
+                      label={row.conversation.starred ? 'Remove the star' : 'Star'}
+                      className="size-[32px]"
+                      onClick={() =>
+                        api.setConversationStarred(id, !row.conversation.starred).catch(toastError)
+                      }
+                    >
+                      <Star size={18} weight={row.conversation.starred ? 'fill' : 'regular'} />
+                    </IconButton>
                     <IconButton
                       label="Archive"
                       className="size-[32px]"

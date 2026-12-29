@@ -290,6 +290,7 @@ function PersonPane({
                   onContext={onContextMenu(() =>
                     conversationMenu(c, {
                       open: () => openConversation(c.id),
+                      sender: { id: personId, name: s.name },
                       afterRemove: () =>
                         c.id === selectedId &&
                         void navigate({

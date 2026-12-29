@@ -115,6 +115,12 @@ pub async fn set_message_starred(core: Shared<'_>, id: i64, starred: bool) -> Re
 
 #[tauri::command]
 #[specta::specta]
+pub async fn set_conversation_starred(core: Shared<'_>, id: i64, starred: bool) -> Reply<()> {
+    Ok(core.set_conversation_starred(id, starred)?)
+}
+
+#[tauri::command]
+#[specta::specta]
 pub async fn set_person_pinned(core: Shared<'_>, id: i64, pinned: bool) -> Reply<()> {
     Ok(core.set_person_pinned(id, pinned)?)
 }
@@ -398,6 +404,12 @@ pub async fn reply_draft(
 #[specta::specta]
 pub async fn save_draft(core: Shared<'_>, input: DraftInput) -> Reply<i64> {
     Ok(core.save_draft(&input)?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn set_draft_account(core: Shared<'_>, id: i64, account: i64) -> Reply<()> {
+    Ok(core.set_draft_account(id, account)?)
 }
 
 #[tauri::command]

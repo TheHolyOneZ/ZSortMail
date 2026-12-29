@@ -1,6 +1,7 @@
 import { act } from '@/lib/actions';
 import { api } from '@/lib/api';
 import { compose, composeFor } from '@/lib/composer';
+import { ruleForAddresses, ruleForPerson } from '@/lib/ruleDraft';
 import { toast, toastError } from '@/lib/toasts';
 import type { MenuItem } from '@/ui/Menu';
 import type { Address, ConversationSummary, PersonSummary } from './bindings';
@@ -69,6 +70,11 @@ export async function personMenu(
   items.push({ label: 'Edit profile', separated: !actions.categories, onSelect: actions.edit });
   if (email)
     items.push({ label: 'Copy email address', onSelect: () => void copyText(email, email) });
+  if (detail && detail.addresses.length > 0)
+    items.push({
+      label: `Create a rule for ${first(person.name)}`,
+      onSelect: () => ruleForAddresses(person.name, detail.addresses),
+    });
   items.push(
     {
       label: `Hide ${first(person.name)}`,
@@ -93,8 +99,10 @@ export function conversationMenu(
     open: () => void;
     afterRemove?: () => void;
     writeTo?: { label: string; run: () => void };
+    sender?: { id: number; name: string };
   },
 ): MenuItem[] {
+  const { sender } = actions;
   const gone = (ok: boolean) => ok && actions.afterRemove?.();
   return [
     { label: 'Open', onSelect: actions.open },
@@ -113,6 +121,10 @@ export function conversationMenu(
           onSelect: () => api.markConversationRead(c.id, false).catch(toastError),
         },
     {
+      label: c.starred ? 'Remove the star' : 'Star',
+      onSelect: () => api.setConversationStarred(c.id, !c.starred).catch(toastError),
+    },
+    {
       label: 'Archive',
       hint: 'E',
       onSelect: () => void act(() => api.archiveConversation(c.id, true)).then(gone),
@@ -130,6 +142,15 @@ export function conversationMenu(
       hint: 'H',
       onSelect: () => void act(() => api.hideConversation(c.id, true)).then(gone),
     },
+    ...(sender
+      ? [
+          {
+            label: `Create a rule for ${first(sender.name)}`,
+            separated: true,
+            onSelect: () => void ruleForPerson(sender.id, sender.name),
+          },
+        ]
+      : []),
     {
       label: 'Move to trash',
       hint: '#',
@@ -144,11 +165,18 @@ export function addressMenu(
   a: Address,
   personId: number | null,
   open?: (id: number) => void,
+  own = false,
 ): MenuItem[] {
   const items: MenuItem[] = [
     { label: `Write to ${a.name?.trim() || a.email}`, onSelect: () => void compose([a]) },
     { label: 'Copy email address', onSelect: () => void copyText(a.email, a.email) },
   ];
+  if (!own) {
+    items.push({
+      label: 'Create a rule for this address',
+      onSelect: () => ruleForAddresses(a.name?.trim() || a.email, [a.email]),
+    });
+  }
   if (personId !== null && open) {
     items.unshift({ label: 'Open person', onSelect: () => open(personId) });
   }
