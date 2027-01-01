@@ -31,7 +31,6 @@ import { Button, Chip, IconButton, SearchField } from '@/ui/controls';
 import { Dialog } from '@/ui/Dialog';
 import { Field, Modal } from '@/ui/Modal';
 import { SyncNotice } from '@/ui/SyncNotice';
-import { AccountPicker } from '../profiles/AccountMark';
 import { StrandView } from '../strand/StrandView';
 import { ConversationLine } from '../today/ConversationLine';
 import { SnoozeMenu } from '../today/SnoozeMenu';
@@ -271,7 +270,6 @@ export function MailScreen() {
         )}
       </nav>
       <div className="scroll-y min-w-0 flex-1 bg-pane px-6 py-6">
-        <AccountPicker label="Account" size="md" className="mb-4" />
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-title font-semibold tracking-[-0.01em]">{t('mail.title')}</h1>
           <Button variant="primary" onClick={() => void compose()}>

@@ -31,7 +31,13 @@ import {
   setLabelShown,
   setTabShown,
 } from '@/lib/sidebar';
-import { type Density, type RowActions, type StartPage, useUi } from '@/lib/store';
+import {
+  type Density,
+  type MessageLook,
+  type RowActions,
+  type StartPage,
+  useUi,
+} from '@/lib/store';
 import { toast, toastError } from '@/lib/toasts';
 import type { Key } from '@/locales/en';
 import type { MotionPreference } from '@/motion/governor';
@@ -571,12 +577,24 @@ function AppearancePage() {
 
 function MailPage() {
   const t = useT();
-  const { tidyLetters, setTidyLetters } = useUi();
+  const { tidyLetters, setTidyLetters, messageLook, setMessageLook } = useUi();
   return (
     <>
       <WritingSection />
 
       <SectionHeading>{t('settings.reading')}</SectionHeading>
+      <Row title={t('set.look')} hint={t('set.look_hint')}>
+        <Segmented<MessageLook>
+          label={t('set.look')}
+          value={messageLook}
+          onChange={setMessageLook}
+          options={[
+            { value: 'letter', label: t('look.letter') },
+            { value: 'plain', label: t('look.plain') },
+            { value: 'original', label: t('look.original') },
+          ]}
+        />
+      </Row>
       <Row title={t('set.tidy')} hint={t('set.tidy_hint')}>
         <Toggle label={t('set.tidy')} checked={tidyLetters} onChange={setTidyLetters} />
       </Row>

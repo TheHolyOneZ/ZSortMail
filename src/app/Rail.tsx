@@ -21,12 +21,12 @@ import { useT } from '@/lib/i18n';
 import { useAppState, useGroups } from '@/lib/queries';
 import { cleanSidebar, type SidebarTab, visibleTabs } from '@/lib/sidebar';
 import { PANE_LIMITS, useUi } from '@/lib/store';
+import { isTauri } from '@/lib/tauri';
 import type { Key } from '@/locales/en';
 import { settleSpring } from '@/motion/tokens';
 import { Kbd } from '@/ui/controls';
 import { Splitter } from '@/ui/Splitter';
 import { CategoryBadge } from '../features/people/CategoryBadge';
-import { ProfileSwitcher } from '../features/profiles/ProfileSwitcher';
 
 type RailPath =
   | '/today'
@@ -98,15 +98,22 @@ export function Rail() {
           style={{ right: -4 }}
         />
       )}
-      <div
-        className={cn('mb-4 flex items-center', open ? 'justify-between ps-1' : 'justify-center')}
-      >
-        <span className="flex items-center gap-2">
-          <img src="/icon.png" alt="ZSortMail" width={28} height={28} className="size-7 shrink-0" />
-          {open && <span className="text-body font-semibold tracking-[-0.01em]">ZSortMail</span>}
-        </span>
-      </div>
-      <ProfileSwitcher open={open} />
+      {!isTauri() && (
+        <div
+          className={cn('mb-4 flex items-center', open ? 'justify-between ps-1' : 'justify-center')}
+        >
+          <span className="flex items-center gap-2">
+            <img
+              src="/icon.png"
+              alt="ZSortMail"
+              width={28}
+              height={28}
+              className="size-7 shrink-0"
+            />
+            {open && <span className="text-body font-semibold tracking-[-0.01em]">ZSortMail</span>}
+          </span>
+        </div>
+      )}
       <button
         type="button"
         onClick={() => void compose()}

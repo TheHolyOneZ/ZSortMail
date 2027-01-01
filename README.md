@@ -124,11 +124,11 @@ One language everywhere: `from:maya has:attachment newer_than:30d`, `"launch che
 
 **Several accounts**
 
-Link as many Gmail accounts as you like, all through the one Google setup. Each is a profile with its own theme, density, animations, shortcuts and sidebar, or switch on one shared set. Lists, labels, search and counts follow the profile you are in. Give each account a name and tell them apart by colour, and pick the sender in the composer.
+Link as many Gmail accounts as you like, all through the one Google setup. Each is a profile with its own theme, density, animations, shortcuts and sidebar, or switch on one shared set. Lists, labels, search and counts follow the profile you are in. The account is named at the top of every screen, and that is where you switch. Give each account a name and tell them apart by colour, and pick the sender in the composer.
 
 **Make it yours**
 
-Settings is a list of sections, one page each, with an About page. Hide, show and reorder the sidebar tabs, hide labels you do not use, and pin categories there. Use one theme by day and another at night. Choose whether sending a new message opens the conversation, stays put or goes to Sent. Drag any divider. Pick an animation for each kind of movement, or none. Four key sets (ZSortMail, Gmail, Superhuman, Vim) with any single key changeable. English and German. Compact or comfortable spacing. Open on People, Mail or Today. Archive, snooze and trash show on hover or all the time. Its own title bar, so it looks the same on every system.
+Settings is a list of sections, one page each, with an About page. Hide, show and reorder the sidebar tabs, hide labels you do not use, and pin categories there. Use one theme by day and another at night. Choose whether messages open as a letter, as plain text or as the original. Choose whether sending a new message opens the conversation, stays put or goes to Sent. Drag any divider. Pick an animation for each kind of movement, or none. Four key sets (ZSortMail, Gmail, Superhuman, Vim) with any single key changeable. English and German. Compact or comfortable spacing. Open on People, Mail or Today. Archive, snooze and trash show on hover or all the time. Its own title bar, so it looks the same on every system.
 
 ## Install
 
@@ -163,7 +163,7 @@ Google only lets an app read Gmail through a client that its owner registers, an
 6. Under <a href="https://console.cloud.google.com/auth/clients">Clients</a>, create a client of type Desktop app. Any other type fails later.
 7. Paste the Client ID and Client secret into ZSortMail, or paste the JSON file Google lets you download and both fill in. Then link the account.
 
-When your browser opens Google it will say the app is not verified. That is expected for your own client: press Advanced, then Go to ZSortMail. The notes about verification on the Data access page are normal too, there is nothing to submit. Keep the Gmail box ticked on the permissions screen; without it nothing can sync, and ZSortMail will tell you if that happened. While the project is in Testing, Google ends the sign-in after 7 days and ZSortMail shows a Link again button. To stop that, open Audience in the Google Cloud console, press Publish app and confirm, then link again once. If Publish app stays greyed out, you can stay in Testing and link again once a week.
+When your browser opens Google it will say the app is not verified. That is expected for your own client: press Advanced, then Go to ZSortMail. The notes about verification on the Data access page are normal too, there is nothing to submit. Keep the Gmail box ticked on the permissions screen; without it nothing can sync, and ZSortMail will tell you if that happened. While the project is in Testing, Google ends the sign-in after 7 days and ZSortMail shows a Link again button. To stop that, open Audience in the Google Cloud console, press Publish app and confirm, then link again once. If Publish app stays greyed out, you can stay in Testing and link again once a week. Publishing and verifying are two things: leave Verify branding alone, it asks for a website that belongs to you and your own use does not need it.
 
 You set this up once. More Gmail addresses use the same client: add them as test users under Audience, then press Add another Gmail account in Settings, Accounts.
 

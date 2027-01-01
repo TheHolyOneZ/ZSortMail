@@ -139,6 +139,12 @@ export const en = {
   'set.start_categories': 'Start with categories',
   'set.start_categories_hint':
     'People opens on your categories (Everyone, Favourites and the ones you made). Turn it off to open straight on everyone.',
+  'look.letter': 'Letter',
+  'look.plain': 'Plain text',
+  'look.original': 'Original',
+  'set.look': 'Show messages as',
+  'set.look_hint':
+    'How every conversation opens. You can still switch a single one with the buttons above it. Messages without formatting open as a letter when you choose Original.',
   'set.tidy': 'Tidy up letters',
   'set.tidy_hint':
     'Shorten very long links, replace embedded image code with [image], and fold away the automatic footer of notification mail. Nothing is deleted: Show the automatic footer brings it back.',

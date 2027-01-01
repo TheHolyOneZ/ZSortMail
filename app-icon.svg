@@ -6,7 +6,6 @@
     </pattern>
   </defs>
   <rect width="1024" height="1024" rx="232" fill="#172135"/>
-  <!-- A Z made from one strip of paper folded twice. -->
   <path d="M236 262h552v132H236z" fill="#fdfcf9"/>
   <path d="M236 262h552v22H236z" fill="url(#airmail)"/>
   <path d="M788 394H578L236 630h210z" fill="#c9d6e4"/>

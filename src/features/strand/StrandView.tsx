@@ -39,11 +39,12 @@ import {
   plural,
   spanLabel,
 } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 import { stampColor } from '@/lib/ink';
 import { addressMenu } from '@/lib/menus';
 import { useConversation, useConversations } from '@/lib/queries';
 import { useActions, useShortcuts } from '@/lib/shortcuts';
-import { useUi } from '@/lib/store';
+import { type MessageLook, useUi } from '@/lib/store';
 import { toastError } from '@/lib/toasts';
 import { Postmark } from '@/motion/choreographies/stamp';
 import { useMotionGovernor } from '@/motion/MotionProvider';
@@ -95,8 +96,6 @@ export function StrandView({
   );
 }
 
-type MessageLook = 'letter' | 'plain' | 'original';
-
 function shortName(name: string): string {
   return name.replace(/\s*[([].*$/u, '').trim();
 }
@@ -122,7 +121,9 @@ function StrandContent({
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [toggled, setToggled] = useState<Set<number>>(() => new Set());
-  const [view, setView] = useState<MessageLook>('letter');
+  const t = useT();
+  const [chosen, setChosen] = useState<MessageLook | null>(null);
+  const preferred = useUi((s) => s.messageLook);
   const [remote, setRemote] = useState<Set<number>>(() => new Set());
   const [preview, setPreview] = useState<number | null>(null);
   const linkGuard = useLinkGuard();
@@ -179,6 +180,8 @@ function StrandContent({
 
   const messages = useMemo(() => convo?.messages ?? [], [convo]);
   const hasFormatted = messages.some((m) => m.html_url);
+  const wanted = chosen ?? preferred;
+  const view = wanted === 'original' && !hasFormatted ? 'letter' : wanted;
 
   const previewItems = useMemo<PreviewItem[]>(
     () =>
@@ -397,11 +400,13 @@ function StrandContent({
             <Segmented<MessageLook>
               label="How to show messages"
               value={view}
-              onChange={setView}
+              onChange={setChosen}
               options={[
-                { value: 'letter', label: 'Letter' },
-                { value: 'plain', label: 'Plain text' },
-                ...(hasFormatted ? [{ value: 'original' as const, label: 'Original' }] : []),
+                { value: 'letter', label: t('look.letter') },
+                { value: 'plain', label: t('look.plain') },
+                ...(hasFormatted
+                  ? [{ value: 'original' as const, label: t('look.original') }]
+                  : []),
               ]}
             />
           </div>

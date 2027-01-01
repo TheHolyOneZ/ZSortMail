@@ -177,9 +177,10 @@ export function Select<T extends string | number>({
           }
         }}
         className={cn(
-          'select-trigger inline-flex w-full items-center justify-between gap-2 rounded-control border border-transparent bg-hover text-left text-text transition-colors hover:border-rule-strong',
+          'select-trigger inline-flex items-center justify-between gap-2 rounded-control border border-transparent bg-hover text-left text-text transition-colors hover:border-rule-strong',
           size === 'sm' ? 'h-8 px-2.5 text-ui' : 'h-9 px-3 text-body',
           open && 'border-blue',
+          !/(^|\s)w-/.test(className ?? '') && 'w-full',
           className,
         )}
       >

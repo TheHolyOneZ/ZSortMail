@@ -301,6 +301,11 @@ function Hand({ onSaved }: { onSaved: () => void }) {
             you can stay in Testing and press Link again once a week.
           </li>
           <li>
+            Publishing and verifying are two things. Leave <b>Verify branding</b> on the Branding
+            page alone: it asks for a website that belongs to you, and your own use does not need
+            it.
+          </li>
+          <li>
             Stuck? <b>access_denied</b> means your address is missing from Test users (step 4).{' '}
             <b>redirect_uri_mismatch</b> means the client is not a Desktop app (step 6).
           </li>

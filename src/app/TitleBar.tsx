@@ -58,7 +58,7 @@ function Glyph({ kind }: { kind: 'min' | 'max' | 'restore' | 'close' }) {
   }
 }
 
-export function TitleBar({ children }: { children?: React.ReactNode }) {
+export function TitleBar() {
   const t = useT();
   const [maximized, setMaximized] = useState(false);
 
@@ -128,7 +128,6 @@ export function TitleBar({ children }: { children?: React.ReactNode }) {
         >
           ZSortMail
         </span>
-        {children}
       </div>
       {!isMac && buttons}
       <span
@@ -170,11 +169,11 @@ export function ResizeEdges() {
   );
 }
 
-export function Frame({ children, title }: { children: React.ReactNode; title?: React.ReactNode }) {
+export function Frame({ children }: { children: React.ReactNode }) {
   if (!isTauri()) return <>{children}</>;
   return (
     <div className="flex h-full flex-col">
-      <TitleBar>{title}</TitleBar>
+      <TitleBar />
       <div className="min-h-0 flex-1">{children}</div>
       <ResizeEdges />
     </div>

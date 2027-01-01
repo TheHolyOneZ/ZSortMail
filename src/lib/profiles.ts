@@ -10,6 +10,7 @@ export const PROFILE_KEYS = [
   'language',
   'tidyLetters',
   'darkPaper',
+  'messageLook',
   'categoriesFirst',
   'startPage',
   'rowActions',

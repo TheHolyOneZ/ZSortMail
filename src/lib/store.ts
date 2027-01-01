@@ -45,6 +45,7 @@ export type Density = 'comfortable' | 'compact';
 export type PeopleView = 'list' | 'wall';
 export type StartPage = 'people' | 'mail' | 'today';
 export type RowActions = 'hover' | 'always';
+export type MessageLook = 'letter' | 'plain' | 'original';
 
 export const START_ROUTES: Record<StartPage, '/people' | '/river' | '/today'> = {
   people: '/people',
@@ -91,6 +92,8 @@ interface UiState {
   categoriesFirst: boolean;
   darkPaper: boolean;
   darkScheme: boolean;
+  messageLook: MessageLook;
+  setMessageLook: (look: MessageLook) => void;
   setDarkPaper: (on: boolean) => void;
   accountNames: Record<string, string>;
   setAccountName: (email: string, name: string) => void;
@@ -134,6 +137,7 @@ function defaultSettings(): Snapshot {
     language: 'en',
     tidyLetters: true,
     darkPaper: false,
+    messageLook: 'letter',
     categoriesFirst: true,
     startPage: 'people',
     rowActions: 'hover',
@@ -189,6 +193,8 @@ export const useUi = create<UiState>()(
       tidyLetters: true,
       darkPaper: false,
       darkScheme: false,
+      messageLook: 'letter',
+      setMessageLook: (messageLook) => set({ messageLook }),
       setDarkPaper: (darkPaper) => set({ darkPaper }),
       accountNames: {},
       setAccountName: (email, name) =>
@@ -251,6 +257,8 @@ export const useUi = create<UiState>()(
         };
         merged.sidebar = cleanSidebar(merged.sidebar);
         merged.darkPaper = merged.darkPaper === true;
+        if (merged.messageLook !== 'plain' && merged.messageLook !== 'original')
+          merged.messageLook = 'letter';
         merged.accountNames = { ...(merged.accountNames ?? {}) };
         merged.themeSchedule = cleanSchedule(merged.themeSchedule);
         if (!isAfterSend(merged.afterSend)) merged.afterSend = 'conversation';
@@ -287,6 +295,7 @@ export const useUi = create<UiState>()(
         customThemes: s.customThemes,
         tidyLetters: s.tidyLetters,
         darkPaper: s.darkPaper,
+        messageLook: s.messageLook,
         accountNames: s.accountNames,
         categoriesFirst: s.categoriesFirst,
         startPage: s.startPage,

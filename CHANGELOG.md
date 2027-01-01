@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.9
+
+One place for the account, a default way to read messages, and a tidier conversation, from the ninth round of issues.
+
+- With two or more accounts, the account you are in is named in a bar at the top of every screen, People and the other tools too. Click it to switch. It stays in place while the list scrolls. The account no longer shows in the title bar and the sidebar as well. (#38)
+- The logo is only in the title bar. Before, it was there and again at the top of the sidebar, right below. (#38)
+- Settings, Mail, Show messages as: open every conversation as a letter, as plain text or as the original. The buttons above a conversation still switch just that one. (#37)
+- The time between two messages, like "+5 min", sits in the middle of its gap. With messages sent shortly after each other it was pressed against the lower one. (#39)
+- The Google setup guide, Settings, About and the README explain that publishing your Google project and verifying its branding are two different things, and that you can leave Verify branding alone for your own use. (#35)
+- Dropdowns in Settings and in the routine window have their intended width instead of stretching across the free space.
+- Linux: updated the library behind notifications, which had a known problem that could make it stop answering.
+- Version 0.1.9.
+
 ## 0.1.8
 
 Several accounts, starring, dark messages and labels, from the eighth round of issues.

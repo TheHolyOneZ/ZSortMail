@@ -33,44 +33,24 @@ export function AccountMark({
   );
 }
 
-export function AccountPicker({
-  label,
-  className,
-  size = 'sm',
-}: {
-  label: string;
-  className?: string;
-  size?: 'sm' | 'md';
-}) {
+export function AccountBar() {
   const { accounts, active } = useAccounts();
   const switchProfile = useUi((s) => s.switchProfile);
   if (accounts.length < 2 || !active) return null;
   return (
-    <Select
-      label={label}
-      size={size}
-      className={className}
-      value={active.key}
-      onChange={switchProfile}
-      options={accounts.map((a) => ({
-        value: a.key,
-        label: a.name,
-        hint: a.name === a.email ? undefined : a.email,
-        leading: <AccountMark account={a} />,
-      }))}
-    />
-  );
-}
-
-export function AccountInTitle() {
-  const { accounts, active } = useAccounts();
-  if (accounts.length < 2 || !active) return null;
-  return (
-    <span className="pointer-events-none flex min-w-0 items-center gap-1.5 border-s border-rule-strong ps-2.5 text-meta font-medium text-text">
-      <AccountMark account={active} size={16} />
-      <span dir="auto" className="truncate">
-        {active.name}
-      </span>
-    </span>
+    <div className="flex shrink-0 items-center border-b border-rule bg-desk px-2 py-1.5">
+      <Select
+        label="Account"
+        className="w-96 max-w-full"
+        value={active.key}
+        onChange={switchProfile}
+        options={accounts.map((a) => ({
+          value: a.key,
+          label: a.name,
+          hint: a.name === a.email ? undefined : a.email,
+          leading: <AccountMark account={a} />,
+        }))}
+      />
+    </div>
   );
 }

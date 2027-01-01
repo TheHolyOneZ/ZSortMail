@@ -142,6 +142,12 @@ export const de: Catalog = {
   'set.start_categories': 'Mit Kategorien starten',
   'set.start_categories_hint':
     'Personen öffnet mit deinen Kategorien (Alle, Favoriten und deine eigenen). Ausgeschaltet öffnet es direkt bei allen.',
+  'look.letter': 'Brief',
+  'look.plain': 'Nur Text',
+  'look.original': 'Original',
+  'set.look': 'Nachrichten zeigen als',
+  'set.look_hint':
+    'So öffnet sich jede Unterhaltung. Eine einzelne kannst du weiterhin mit den Schaltflächen darüber umschalten. Nachrichten ohne Formatierung öffnen sich bei Original als Brief.',
   'set.tidy': 'Briefe aufräumen',
   'set.tidy_hint':
     'Kürzt sehr lange Links, ersetzt eingebetteten Bildcode durch [image] und klappt die automatische Fußzeile von Benachrichtigungen ein. Nichts wird gelöscht: „Automatische Fußzeile zeigen“ holt sie zurück.',
